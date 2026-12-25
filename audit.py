@@ -28,7 +28,7 @@ def audit(d, plan=None, html=None):
     require(d["meta"]["profile"] == "DDR", "本检查用于 DDR 报告")
     observed = coverage(d)
     if plan is not None:
-        require(set(plan) == set(observed), "清单须含 paths、groups、eyes、rowsByCase")
+        require(set(plan) - {"tdrByCase"} == set(observed), "清单须含 paths、groups、eyes、rowsByCase，可增列 tdrByCase")
         for k, v in observed.items():
             require(plan[k] == v, f"{k} 与应测清单不符。预期 {plan[k]}，收到 {v}")
     gaps = defaultdict(list)
@@ -36,6 +36,23 @@ def audit(d, plan=None, html=None):
         if not ok:
             gaps[label].append(key)
     grouped = {mid for g in d.get("groups", []) if g.get("eye") for mid in g["members"]}
+    expected = (plan or {}).get("tdrByCase", {})
+    require(isinstance(expected, dict), "tdrByCase 需要工况及预期覆盖")
+    for case, counts in expected.items():
+        rows = [r.get("tdr", {}) for r in d["rows"] if r["case"] == case]
+        require(rows and isinstance(counts, dict) and set(counts) == {"board", "link"}
+                and all(type(v) is int and 0 <= v <= len(rows) for v in counts.values()),
+                "tdrByCase 工况或数量不合法 " + case)
+        for name, n in counts.items():
+            actual = sum(name + "Ohm" in t for t in rows)
+            require(n == actual, f"tdrByCase {case} {name} 预期 {n}，收到 {actual}")
+    for row in d["rows"]:
+        t = row.get("tdr", {})
+        if "linkOhm" in t and "boardOhm" in t:
+            check("TDR 双曲线逐点相同，需核查参考面", t["linkOhm"] != t["boardOhm"], row["id"])
+            p = d["paths"][row["path"]]
+            if p.get("packagePs") and p.get("delayPs"):
+                check("TDR 时间范围未覆盖封装末端", t["timePs"][-1] >= 2*(sum(p["packagePs"])+p["delayPs"]), row["id"])
     dq = [r for r in d["rows"] if d["paths"][r["path"]]["kind"] == "DQ"]
     if dq:
         check("缺少 DQ 工程初筛依据", "screen" in d["meta"], "meta.screen")

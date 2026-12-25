@@ -51,7 +51,7 @@ function paintProbeInfo(){
  if(valid){
   const tag=hit.tag.startsWith('V')?hit.tag+' 换层孔':hit.tag+' 走线';
   $('traceHead').textContent=t+' ps  ·  '+tag+'  ·  约 '+distanceLabel(hit.mm);
-  $('traceRange').textContent='仅 PCB · 蓝段距 '+source+' '+f(hit.near)+'–'+f(hit.far)+' mm';
+  $('traceRange').textContent=(current().tdr.multiDrop?'所选支路':'仅 PCB')+' · 蓝段距 '+source+' '+f(hit.near)+'–'+f(hit.far)+' mm';
   $('spotTag').textContent='TDR  '+t+' ps  ·  '+hit.tag+'  ·  距 '+source+' 约 '+distanceLabel(hit.mm)
  }else{
   $('traceHead').textContent=t===null?'按 PCB 端口时间估算位置':t+' ps  ·  '+(t<0?'入射前，未定位':'超出首次往返，未定位');
@@ -89,7 +89,8 @@ function attachProbe(el,paint,fromEvent,tip){
  if(probe.t!==null)paint(probe.t,false)
 }
 $('clearTrace').onclick=()=>resetProbe();
-$('goTrace').onclick=()=>{
+$('goTrace').onclick=async()=>{
+ if(fullscreenTarget()===$('reflection'))await full($('reflection'));
  if(probe.hit){probe.locked=true;paintProbeInfo();if(state.focus!==-1||state.zoom!==1||offset.some(x=>x))home()}
  jump('route')
 };

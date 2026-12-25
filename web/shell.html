@@ -28,6 +28,7 @@
     <span class="minor" id="matched" role="status"></span>
    </div>
    <div class="right pinTools">
+    <button id="tableZoom" class="outline" aria-pressed="false" aria-label="放大表格" title="放大表格">A＋</button>
     <button class="outline" id="refBtn" aria-label="调整参考值"><span>调整</span>参考值</button>
     <button id="pinBtn" class="outline" aria-pressed="true" aria-label="固定表格" title="取消固定表格">
      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h10M7 2.5v5l-3 4v1h12v-1l-3-4v-5M10 12.5v5"/></svg><span>已固定</span>
@@ -102,13 +103,14 @@
   <div class="detailsbody" id="geometry"></div></details>
  </section>
  <section id="reflection" class="panel">
-  <div class="heading"><h2><em>04</em>TDR 阻抗测试</h2><span id="tdrScope"></span></div>
+  <div class="heading"><h2><em>04</em>TDR 阻抗测试</h2><div class="tdrControls"><span id="tdrScope"></span><button class="outline" id="tdrFull">全屏</button></div></div>
   <div class="chartgrid mainCharts">
    <article>
     <div class="charthead"><b id="tdrTitle">全链路 TDR 阻抗</b><span class="minor" id="probeLabel"></span></div>
     <div id="tdrRead" class="bigValue"></div>
     <div id="tdr" class="plot" tabindex="0" role="slider" aria-label="TDR 反射时间，左右键移动，回车锁定，Esc 清除" aria-valuemin="-250" aria-valuemax="1600" aria-valuenow="0" aria-describedby="locHelp"></div>
     <div class="legend" id="tdrLegend"></div>
+    <div id="tdrBranch" hidden>多点网络共用发送端反射，分区与距离按所选支路估算，反射峰可能来自其他支路。</div>
    </article>
    <article class="locator" id="locator">
     <div class="charthead"><b>PCB 区段定位</b><button id="goTrace" class="textLink">查看 03 三维图 ↑</button></div>
@@ -154,7 +156,7 @@
   <details><summary>范围与局限</summary><div id="limitations" class="detailsbody"></div></details>
   <button id="methodLink" style="margin-top:14px">查看数据与方法 ↗</button>
  </section>
- <footer>SIPI　 /　 <span id="reportId"></span>　 ·　 共享模板 v2.1　　<span>本地文件 · 无需联网</span></footer>
+ <footer>SIPI　 /　 <span id="reportId"></span>　 ·　 共享模板 v2.2　　<span>本地文件 · 无需联网</span></footer>
  </div>
 </main>
 <dialog id="method"><div class="dialogTitle"><h2>数据来源与判读方法</h2><button id="close" aria-label="关闭">×</button></div><div class="detailsbody" id="methodBody"></div></dialog>

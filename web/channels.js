@@ -22,12 +22,23 @@ function scale(field,names,quantum){
  let lo=Infinity,hi=-Infinity;
  for(const r of singles){
   const d=r[field];if(!d)continue;
+  if(field==='tdr'){lo=Math.min(lo,d.refOhm);hi=Math.max(hi,d.refOhm)}
   for(const k of names)for(const v of d[k]||[]){lo=Math.min(lo,v);hi=Math.max(hi,v)}
  }
  if(!Number.isFinite(lo))return {};
  let y0=Math.floor(lo/quantum)*quantum,y1=Math.ceil(hi/quantum)*quantum;
  if(y1===y0){y1+=quantum;y0-=quantum}
- return {y0,y1,y:ticks(y0,y1,7)}
+ let y=ticks(y0,y1,field==='tdr'?9:7);
+ if(field==='tdr'){
+  if(y.length>=2){
+   const step=y[1]-y[0];
+   y0=Math.floor(y0/step)*step;y1=Math.ceil(y1/step)*step;
+   y=Array.from({length:Math.round((y1-y0)/step)+1},(_,i)=>y0+i*step);
+  }
+  if(y[0]!==y0)y.unshift(y0);
+  if(last(y)!==y1)y.push(y1)
+ }
+ return {y0,y1,y}
 }
 const ohms=scale('tdr',['boardOhm','linkOhm'],5),decibels=scale('s21',['db','linkDb'],1);
 const blue='#006fa7',green='#008778';
@@ -62,6 +73,7 @@ function section(){
 }
 function reflection(r){
  const t=r.tdr,n=r.n;
+ $('tdrBranch').hidden=!t?.multiDrop;$('tdrFull').hidden=!t;
  $('tdrScope').textContent=routeLabel();
  $('reflection').dataset.row=r.id;
  $('tdrDetails').hidden=!t&&!n.points&&!r.series;
@@ -69,7 +81,7 @@ function reflection(r){
  $('traceMini').parentElement.classList.toggle('read',r.reverse);
  $('tdr').replaceChildren();$('tdrLegend').replaceChildren();$('probeLabel').replaceChildren();
  $('tdrTitle').textContent=t?.linkOhm?'全链路 TDR 阻抗':t?'仅 PCB · TDR 阻抗':'TDR 阻抗';
- $('traceMethod').textContent='仅 PCB 从发送焊球起算。全链路从芯片面起算。Z(t) = Zref × (1 + ρ) / (1 − ρ)。';
+ $('traceMethod').textContent='仅 PCB 从发送焊球起算。全链路从芯片面起算。Z(t) = Zref × (1 + ρ) / (1 − ρ)。'+(t?.method||'');
  $('tdrNote').textContent='';
  if($('tdrDetails').open)section();
  if(!t){
@@ -80,29 +92,43 @@ function reflection(r){
  $('tdr').hidden=false;
  const axis=t.timePs,min=axis[0],max=last(axis),v=t.linkOhm||t.boardOhm;
  const zones=zonesFor(r),locate=!!(n.points&&n.delayPs&&t.boardOhm);
- const data=v.filter((x,i)=>axis[i]>=0);
- const low=data.reduce((a,b)=>Math.min(a,b)),high=data.reduce((a,b)=>Math.max(a,b));
- $('probeLabel').textContent=t.refOhm+' Ω 探头 · 阶跃 '+t.stepPs+' ps';
- $('tdrRead').innerHTML=`<span><b>${f(low)}–${f(high)} Ω</b>0–${max} ps</span><span>最低 ${axis[v.indexOf(low,axis.length-data.length)]} ps　最高 ${axis[v.indexOf(high,axis.length-data.length)]} ps</span>`;
+ const start=axis.findIndex(x=>x>=0),range=q=>{
+  let a=start,b=start;
+  for(let i=start+1;i<axis.length;i++){if(q[i]<q[a])a=i;if(q[i]>q[b])b=i}
+  return {a,b,text:f(q[a])+'–'+f(q[b])+' Ω'}
+ };
+ const extent=range(v),ends=[...new Set([extent.a,extent.b])];
+ const src=r.tx.split('.')[0],dst=r.rx.split('.')[0];
+ $('probeLabel').textContent=[src+' → '+dst,t.refOhm+' Ω 探头',t.load,'阶跃 '+t.stepPs+' ps'].filter(Boolean).join(' · ');
+ $('tdrRead').innerHTML=`<span><b>${extent.text}</b>${t.linkOhm?'全链路':'仅 PCB'} · 0–${max} ps</span><span>最低 ${axis[extent.a]} ps　最高 ${axis[extent.b]} ps</span>`;
  $('tdr').setAttribute('aria-valuemin',min);$('tdr').setAttribute('aria-valuemax',max);
  const showZones=zones&&zones[1].hi<=max?zones:null;
  const lines=[];
- if(t.linkOhm)lines.push({q:t.linkOhm,color:blue,w:2.6});
- if(t.boardOhm)lines.push({q:t.boardOhm,color:green,w:2.2,dash:'5 4'});
- plot('tdr',{title:'等效反射阻抗',min,max,axis,...ohms,x:ticks(min,max),unit:'Ω',xTitle:'反射时间 / ps',reference:t.refOhm,lines,locate,icZones:showZones,
-  custom:({X,t,b,l,r,line,label})=>line(X(0),t,X(0),b,'#8098a7',1,'3 3')+
-   (locate&&2*n.delayPs<=max?milAxis(n,X,l,r,line,label):'')+
-   (showZones?packageLabels(showZones,X,l,r,t,label):''),
+ if(t.linkOhm)lines.push({q:t.linkOhm,color:blue,w:3});
+ if(t.boardOhm)lines.push({q:t.boardOhm,color:green,w:2.3,dash:'5 4'});
+ const boardStop=!t.linkOhm&&n.delayPs?Math.min(2*n.delayPs,max):0;
+ const xt=ticks(min,max);if(min<0&&xt[0]>=0)xt.unshift(min);
+ if(max-last(xt)>(max-min)*.065)xt.push(max);
+ plot('tdr',{title:'等效反射阻抗',min,max,axis,...ohms,x:xt,unit:'Ω',xTitle:'反射时间 / ps',reference:t.refOhm,lines,locate,icZones:showZones,boardStop,
+  custom:({X,Y,t:top,b,l,r,line,label})=>{
+   const enough=r-l>545,ref=enough&&(!showZones||r-X(showZones[1].hi)>145);
+   return line(X(0),top,X(0),b,'#8098a7',1,'3 3')+
+    (locate&&2*n.delayPs<=max?milAxis(n,X,l,r,line,label):'')+
+    (showZones?packageLabels(showZones,X,l,r,top,label):label(X(0),top-9,'入射','#587589'))+
+    (ref?label(r,top-9,t.refOhm+' Ω 参考','#486e81','end'):'')+
+    ends.map(i=>`<circle class="tdrExtreme" data-time="${axis[i]}" cx="${X(axis[i])}" cy="${Y(v[i])}" r="${enough?4.8:3.7}" stroke="white" stroke-width="1.8" fill="${t.linkOhm?blue:green}"/>`).join('')
+  },
   hover:x=>{
    const i=nearest(axis,x),time=axis[i],ic=showZones?.find(z=>z.lo<=time&&time<=z.hi);
-   return [time,v[i],`<b>${time} ps</b>`+(ic?`<br>${ic.device} ${ic.role}端封装估算区`:'')+
+   const band=ic?ic.device+' '+ic.role+'端封装':showZones&&time>=showZones[0].hi&&time<=showZones[1].lo?'PCB':'';
+   return [time,v[i],`<b>${time} ps</b>`+(band?`<br>全链路 · ${band}估算区`:'')+
     (t.linkOhm?`<br>全链路　${f(t.linkOhm[i],2)} Ω`:'')+(t.boardOhm?`<br>仅 PCB　${f(t.boardOhm[i],2)} Ω`:''),t.boardOhm?.[i]]
   }
  });
  $('tdrLegend').innerHTML=(t.linkOhm?'<span><i style="background:#006fa7"></i>全链路</span>':'')+
-  (t.boardOhm?'<span><i class="dashedKey"></i>仅 PCB</span>':'')+
+  (t.boardOhm?'<span><i class="dashedKey"></i>仅 PCB '+(t.linkOhm?range(t.boardOhm).text:'')+'</span>':'')+
   (showZones?'<span class="icKey">IC 封装</span><span class="icKey pcbKey">PCB（全链路估算）</span>':
-   t.linkOhm?'<span>封装边界未定位</span>':'<span>全链路未提供</span>');
+   t.linkOhm?'<span>封装边界未定位</span>':(boardStop?'<span class="icKey pcbKey">PCB 首次往返</span>':'')+'<span>全链路未提供</span>');
  $('tdrNote').textContent=(locate?`板级距离 d ≈ L × t / (2τ)，L 含有效孔段。τ = ${f(n.delayPs,2)} ps。mm / 0.0254 = mil。蓝段前后各 1 mm，阶跃分辨尺度约 ${f(routeLength(n).speed*t.stepPs)} mm。`:'板级距离映射条件不足。')+
   (zones?` 全链路首返估算分界为 ${zones.map(z=>`${z.device} ${f(z.lo)}–${f(z.hi)} ps`).join('、')}，两段之间为 PCB。`:'未提供完整的封装参考。')+
   ' 入射前可有带限前响应，首返后可能出现多次反射，两端留白没有唯一物理位置。';
@@ -178,7 +204,7 @@ $('export').onclick=()=>{
  r.series?.x.forEach((x,i)=>put(r.series.title,x,r.series.xUnit,r.series.y[i],r.series.yUnit,r.c.evidence));
  put('窗口','','',r.windowPs,'ps',r.c.evidence);put('单边','','',r.marginMv,'mV',r.c.evidence);
  for(const m of r.metrics||[])put(m.label,'','',m.value,m.unit,m.source);
- t?.timePs.forEach((x,i)=>{for(const k of ['boardOhm','linkOhm'])put(k,x,'ps',t[k]?.[i],'Ω',t.refOhm+' Ω')});
+ t?.timePs.forEach((x,i)=>{for(const k of ['boardOhm','linkOhm'])put(k,x,'ps',t[k]?.[i],'Ω',[t.refOhm+' Ω 探头',t.load,t.stepPs+' ps 阶跃',k==='boardOhm'?'焊球参考':'芯片参考',t.multiDrop?'整网反射':''].filter(Boolean).join(' · '))});
  s?.ghz.forEach((x,i)=>{for(const k of ['db','linkDb'])put(k,x,'GHz',s[k]?.[i],'dB',s.ports)});
  if(probe.hit)put('板级游标',probe.t,'ps',probe.hit.mm,'mm',distanceLabel(probe.hit.mm));
  const csv=rows.map(row=>row.map(v=>typeof v==='number'?v:'"'+(/^\s*[=+@-]/.test(v)?"'":'')+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');

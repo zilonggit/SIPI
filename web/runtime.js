@@ -6,6 +6,12 @@ function updateNav(){
  document.querySelector('header').classList.toggle('tracking',!$('quickSwitch').hidden);
 }
 window.addEventListener('scroll',updateNav,{passive:true});
+$('tableZoom').onclick=()=>{
+ const on=document.body.classList.toggle('bigTable'),button=$('tableZoom');
+ button.setAttribute('aria-pressed',String(on));button.textContent=on?'A−':'A＋';
+ button.title=on?'恢复自适应字号':'放大表格';button.setAttribute('aria-label',button.title);
+ requestAnimationFrame(()=>{if(queue.length){syncSummary();channels();draw3D()}});
+};
 $('ddrHome').onclick=()=>{$('reviewPane').scrollTop=0;$('summary').scrollTop=0};
 $('pinBtn').onclick=()=>{
  const on=document.body.classList.toggle('pinned');
@@ -49,8 +55,11 @@ async function full(el){
  if(el.classList.contains('expanded')){el.classList.remove('expanded');document.body.style.overflow='';fsSync();return}
  try{await el.requestFullscreen()}catch{el.classList.add('expanded');document.body.style.overflow='hidden';fsSync()}
 }
+$('tdrFull').onclick=()=>full($('reflection'));
 function fsSync(){
- $('big3d').textContent=fullscreenTarget()===$('view3d')?'退出':'全屏';requestAnimationFrame(draw3D)
+ $('big3d').textContent=fullscreenTarget()===$('view3d')?'退出':'全屏';
+ $('tdrFull').textContent=fullscreenTarget()===$('reflection')?'退出全屏':'全屏';
+ requestAnimationFrame(()=>{draw3D();channels()})
 }
 document.addEventListener('fullscreenchange',fsSync);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
@@ -72,7 +81,7 @@ document.addEventListener('keydown',e=>{
    return
  }
  let bound=$('deck').getBoundingClientRect();
- if(fullscreenTarget()===$('view3d'))return;
+ if([$('view3d'),$('reflection')].includes(fullscreenTarget()))return;
  if((e.code==='Space'||e.code==='KeyF')&&(bound.bottom<(pinned()?$('reviewPane').getBoundingClientRect().top:70)||bound.top>innerHeight-40)&&!fullscreenTarget())return;
  if($('deck').hidden&&['Space','KeyF'].includes(e.code))return;
  if(e.code.startsWith('Arrow')&&e.target.closest('.scrollbox')&&e.target.closest('.scrollbox').scrollWidth>e.target.closest('.scrollbox').clientWidth)return;
@@ -86,5 +95,10 @@ $('eyeFrames').addEventListener('touchend',e=>{let d=e.changedTouches[0].clientX
 let resize;
 window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(()=>{draw3D();channels()},80)});
 new ResizeObserver(()=>draw3D()).observe($('view3d'));
+let paneFrame=0;
+new ResizeObserver(()=>{
+ cancelAnimationFrame(paneFrame);
+ if(pinned())paneFrame=requestAnimationFrame(()=>{if(queue.length)reflection(current())})
+}).observe($('reviewPane'));
 new IntersectionObserver(e=>{if(!e[0].isIntersecting&&state.running&&!fullscreenTarget())pause()}).observe($('deck'));
 init();

@@ -1,0 +1,98 @@
+/* Scale desktop typography with the report width. Keep table coordinates in CSS pixels. */
+#tableZoom{line-height:1.25;min-width:43px;font-variant-numeric:tabular-nums}
+#tableZoom[aria-pressed=true]{background:#e3f6f2;border-color:#7ac2b8;color:#006d64}
+@media(min-width:1011px){
+ :root{
+  --paper:min(96%,3040px);
+  --body-size:clamp(14px,.94vw,24px);
+  --cell-size:var(--body-size);
+  --row-pad:clamp(6px,.44vw,12px);
+  --ui-size:clamp(13px,.85vw,21px)
+ }
+ body.pinned{--pageW:var(--paper)}
+ header .bar.bound,body:not(.pinned) main.bound{width:var(--paper)}
+ body.bigTable{--cell-size:calc(var(--body-size) * 1.18);--row-pad:clamp(8px,.52vw,14px)}
+ #summaryTable{max-height:clamp(330px,48dvh,820px)}
+ .pinned #summaryTable{max-height:clamp(185px,calc(43dvh - 128px),700px)}
+ .pinned #summary:has(#scope:not([hidden]) [data-scope=top].on) #summaryTable{max-height:none}
+ #summaryTable th,#summaryTable td,body.otherBus #summaryTable :is(th,td){font-size:var(--cell-size);white-space:nowrap}
+ body #summaryTable :is(td,th),body.pinned #summaryTable :is(td,th){padding-block:var(--row-pad)}
+ #summaryTable th,#summaryTable td.direction,#summaryTable td.chip{font-weight:650}
+ #summaryTable th.limits,#summaryTable th button{font-size:var(--cell-size)}
+ #summaryTable td.refCell,#summaryTable td.limits,#summaryTable .pairPins button{font-size:calc(var(--cell-size) * .94)}
+ #summaryTable td .metric{font-size:calc(var(--cell-size) * 1.13)}
+ #summaryTable .metric small{font-size:calc(var(--cell-size) * .79)}
+ #summaryTable td.weak .rowlink,#summaryTable td.chip .rowlink{font-size:inherit}
+ #summaryTable tr.sel td:first-child{box-shadow:inset 4px 0 var(--accent)}
+ #summaryTable .sel td{background:#bfe6e1}
+ #summaryTable tr.sel td.refCell{background:#b4ded6}
+ #summary :is(#matched,#resultNote,#selectedLabel,#resetFilters,#dqStrip button,.lowCheck,.outline),
+ #filters :is(#rank,.facet,.searchBox),#summary .seg button,#summary #signalKinds button{font-size:var(--ui-size)}
+ #filters :is(#rank,.facet,.searchBox){height:clamp(34px,2.28vw,49px)}
+ #filters #rank{max-width:none}
+ .searchBox{max-width:clamp(215px,15vw,390px)}
+ .pinned .hero h1,.panel h2{font-size:clamp(18px,1.22vw,30px)}
+ .pinned .hero .super,.pinned .verdict p,.pinned .verdict b{font-size:clamp(12px,.76vw,19px)}
+ .pinned .verdict p{max-width:26vw}
+ #reviewPane :is(.charthead b,.bigValue b,#eyeTop strong,#sceneLabel b){font-size:clamp(16px,1.05vw,26px)}
+ #reviewPane .bigValue b{font-size:clamp(19px,1.28vw,32px)}
+ #reviewPane :is(.legend,.major,.minor,.bigValue,#tdrRead>span:last-child,#traceRange,#locHelp,#tdrScope,#chanTitle,#laneNote,#eyeLabel,#eyeScope,.eyeStat,.eyeStat small,.eyeMeta,#routeStats,.chartnote,.tip,#reviewSummary){font-size:var(--ui-size)}
+ #reviewPane :is(#traceHead,.eyeStat strong,.eyeDelta b,summary,table td,table th){font-size:var(--body-size)}
+ #reviewPane :is(.tip,.eyeStat) b{font-size:inherit}
+ #reviewPane :is(.legend i,.legend .icKey){vertical-align:middle}
+ #reviewPane .charthead span{line-height:1.5}
+ #reviewPane .probePreview{font-size:var(--ui-size)}
+ #reviewPane :is(.sideinfo .gline,.viaMap,.sidehead,.probeFoot){font-size:var(--ui-size)}
+}
+@media(min-width:1300px){:root{--body-size:clamp(15px,.94vw,24px);--ui-size:clamp(14px,.85vw,21px)}}
+@media(min-width:1600px){
+ #summary .seg button,#summary #signalKinds button,#summary .outline{padding:6px 13px}
+ #summaryTable :is(td,th){padding-inline:clamp(10px,.7vw,20px)}
+ header :is(.brand,nav,.headerBtn){font-size:var(--body-size)}
+ #reviewPane>.panel,#summary{padding-inline:clamp(23px,1.4vw,38px)}
+ #reviewPane #eyeFrames{padding:13px 20px}
+ #reviewPane .charthead{min-height:30px}
+ .pinned #route .scene{min-height:clamp(380px,40dvh,620px)}
+ #viaEnds svg{height:clamp(100px,7vw,164px)}
+}
+@media(max-height:820px) and (min-width:1011px){
+ body:not(.bigTable){--row-pad:6px;--cell-size:clamp(14px,1.12vw,17px)}
+ .pinned #summary{padding-block:7px}
+ .pinned #summary .heading,.pinned #filters{margin-bottom:6px}
+ .pinned #reviewPane{padding-top:8px}
+}
+@media(max-width:1010px){#tableZoom{display:none}}
+.tdrControls{display:flex;flex-wrap:wrap;align-items:center;gap:5px 14px;justify-content:flex-end}
+#tdrFull,#goTrace,#clearTrace{font-size:var(--ui-size,13px)}
+#tdrBranch{font-size:var(--ui-size,13px);color:#466580;margin-top:7px}
+#reflection:is(:fullscreen,.expanded){position:fixed;inset:0;z-index:1000;overflow:auto;width:100%;height:100%;background:white;padding:2vh 2vw;margin:0;border-radius:0}
+#reflection:is(:fullscreen,.expanded) #tdrDetails{display:none}
+#reflection .charthead{flex-wrap:wrap;gap:3px 10px}
+#reflection .charthead .minor{white-space:normal}
+#reflection .tip,#channel .tip{max-width:min(96%,29em);white-space:normal;overflow-wrap:anywhere}
+#tdrLegend .dashedKey{border:0;height:0;background:none;border-top:3px dashed #008778;width:21px}
+@media(min-width:1300px){
+ #reflection .mainCharts{grid-template-columns:minmax(0,2.24fr) minmax(330px,1fr)}
+ #tdrLegend .icKey::before{width:1em;height:.76em}
+}
+@media(max-height:860px) and (min-width:1011px){
+ #summaryTable :is(td,th){padding-inline:7px}
+ #reviewPane #reflection :is(.chartgrid article){padding:10px 13px}
+}
+@container (min-width:926px) and (max-height:470px){
+ #reflection:not(:fullscreen):not(.expanded){padding-block:8px}
+ #reflection .heading{margin-bottom:4px;min-height:0}
+ #reflection #tdrFull{padding:3px 9px}
+ #reflection .mainCharts article{padding-block:7px}
+ #reflection .charthead,#reflection .bigValue{min-height:0;padding-block:1px}
+ #tdrLegend{margin:4px 0 0}
+ #reflection article.locator{gap:5px}
+}
+@media (min-width:1011px) and (max-height:880px){
+ .pinned #reviewPane{scroll-padding-top:6px}
+ .pinned #reflection:not(:fullscreen):not(.expanded){padding-block:6px}
+ .pinned #reflection .heading{min-height:0;margin-bottom:4px}
+ .pinned #reflection:not(:fullscreen):not(.expanded) .mainCharts article{padding-block:6px}
+ .pinned #reflection .mainCharts :is(.bigValue,.charthead){min-height:0;padding-block:0}
+ .pinned #reflection .probePreview{min-height:100px}
+}

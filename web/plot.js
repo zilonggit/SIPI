@@ -6,11 +6,12 @@ function shadePackages(zones,X,t,b){
  }).join('')
 }
 function packageLabels(zones,X,l,r,t,label){
- const narrow=r-l<360;
- const captions=zones.map(z=>{
+ const narrow=r-l<490;
+ const captions=zones.map((z,i)=>{
   const x=(X(z.lo)+X(z.hi))/2;
   const title=narrow?z.device+' '+z.role[0]:z.device+' · '+z.role+'端';
-  return label(x,t-9,title,'#994563','middle',narrow?10.5:11.5)
+  const side=narrow?i?'start':'end':'middle';
+  return label(clamp(x,l+(narrow?38:46),r-(narrow?32:46)),t-9,title,'#994563',side,narrow?10.5:11.5)
  }).join('');
  return captions
 }
@@ -18,22 +19,30 @@ function packageLabels(zones,X,l,r,t,label){
 function milAxis(n,X,l,r,line,label){
  const path=routeLength(n),length=toMil(path.length),zero=X(0),end=X(path.roundTrip);
  const pixels=end-zero,c='#077565',narrow=r-l<380;
- const step=[50,100,200,250,500,1000,2000,5000].find(d=>pixels*d/length>=(narrow?34:47));
+ const step=[50,100,200,250,500,1000,2000,5000].find(d=>pixels*d/length>=(narrow?34:Math.max(47,(r-l)*.05)));
  const ticks=pixels>35?[0]:[];
- if(step)for(let d=step;d<length;d+=step)if((length-d)*pixels/length>(narrow?31:40))ticks.push(d);
+ if(step)for(let d=step;d<length;d+=step)if((length-d)*pixels/length>(narrow?31:Math.max(40,(r-l)*.044)))ticks.push(d);
  ticks.push(length);
  let out=`<g class="milAxis" data-length="${length}" data-stop="${path.roundTrip}">`+line(zero,21,end,21,'#67b4a8',1);
  for(const d of ticks){
   const x=zero+pixels*d/length;
-  out+=line(x,16,x,23,c,1)+label(x,12,f(d,0),c,'middle',narrow?10:11.5)
+  out+=line(x,17,x,23,c,1)+label(x,14,f(d,0),c,'middle',narrow?10:11.5)
  }
- if(r-end>(narrow?66:170))out+=label(r,13,narrow?'PCB / mil':'距发送端焊球 · 仅 PCB / mil',c,'end',narrow?10:11.5);
+ if(r-end>62)out+=label(r,13,r-end<Math.max(190,(r-l)*.23)?'PCB / mil':'距发送端焊球 · 仅 PCB / mil',c,'end',narrow?10:11.5);
  return out+'</g>'
 }
 function plot(id,opt){
- const el=$(id),w=Math.max(265,el.clientWidth),extra=opt.locate?24:0,h=clamp(w*.37,199,248)+extra,l=36,r=w-14,t=29+extra,b=h-33,X=x=>l+(r-l)*(x-opt.min)/(opt.max-opt.min),Y=y=>b-(b-t)*(y-opt.y0)/(opt.y1-opt.y0);
+ const el=$(id),w=Math.max(245,el.clientWidth),extra=opt.locate?26:0;
+ const expanded=id==='tdr'&&$('reflection').matches(':fullscreen,.expanded');
+ const paneH=$('reviewPane').clientHeight;
+ const inPane=id==='tdr'&&document.body.classList.contains('pinned')&&w>=575;
+ const room=inPane?Math.max(209,paneH-(paneH<470?145:225)):Infinity;
+ const h=Math.round(expanded?Math.max(300,innerHeight-294):Math.min(room,clamp(w*.32,211,id==='tdr'?460:390)+extra));
+ const scale=clamp(Math.min(w/800,h/235),1,1.69);
+ const l=35*scale,r=w-18*scale,t=27*scale+extra,b=h-34*scale;
+ const X=x=>l+(r-l)*(x-opt.min)/(opt.max-opt.min),Y=y=>b-(b-t)*(y-opt.y0)/(opt.y1-opt.y0);
  const line=(x,y,u,v,col='#d9e3ea',sw=1,pattern='')=>`<path d="M${x},${y}L${u},${v}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-dasharray="${pattern}"/>`,
- label=(x,y,q,c='#506d82',anchor='middle',size=11)=>`<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${c}" font-size="${size}">${q}</text>`;
+ label=(x,y,q,c='#506d82',anchor='middle',size=11)=>`<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${c}" font-size="${size*scale}">${q}</text>`;
  let s=`<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" aria-label="${opt.title}"><defs><pattern id="gaps${id}" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M-1 1L1 -1M0 6L6 0M5 7L7 5" stroke="#cf9243" opacity=".65"/></pattern></defs>`;
  // Draw the frequency band behind the grid and the original S-parameter samples.
  if(opt.edge){
@@ -41,9 +50,14 @@ function plot(id,opt){
   s+=`<rect class="edgeBand" x="${l}" y="${t}" width="${end-l}" height="${b-t}" fill="#ffb657" fill-opacity="0.24"/>`;
  }
  if(opt.icZones)s+=shadePackages(opt.icZones,X,t,b);
+ if(opt.boardStop)s+=`<rect class="boardRegion" x="${X(0)}" y="${t}" width="${X(opt.boardStop)-X(0)}" height="${b-t}" fill="#e8f3ff" pointer-events="none"/>`;
+ if(opt.reference!=null&&!opt.y.includes(opt.reference))s+=line(l,Y(opt.reference),r,Y(opt.reference),'#79b7a5',1,'4 3');
  opt.y.forEach(v=>{s+=line(l,Y(v),r,Y(v),v===opt.reference?'#79b7a5':'#dce7ec',.85,v===opt.reference?'4 3':'')+label(l-6,Y(v)+3.6,v,'#45647b','end')});
  s+=label(l-6,t-14,opt.unit,'#435d70','end')+label((l+r)/2,h-1,opt.xTitle);
- for(const x of opt.x){s+=line(X(x),t,X(x),b,'#d8e3eb',.65)+label(X(x),b+15,x)}
+ for(const x of opt.x){
+  const dense=id==='tdr'&&x!==0&&opt.x.some(a=>a!==x&&(a===0||x===opt.min||x===opt.max)&&Math.abs(X(a)-X(x))<33*scale);
+  if(!dense)s+=line(X(x),t,X(x),b,'#d8e3eb',.65)+label(X(x),b+15*scale,x)
+ }
  if(opt.marks)for(let [v,lab] of opt.marks){s+=line(X(v),t,X(v),b,'#bf7840',1,'3 4')+label(X(v),t-9,lab,'#98510c')}
  if(opt.edge){
   const end=X(clamp(opt.edge.ghz,opt.min,opt.max)),center=(l+end)/2,amount=f(opt.edge.ghz,3)+' GHz';
@@ -75,8 +89,8 @@ function plot(id,opt){
    guide.setAttribute('stroke','#146bb2');
    setProbeTime(num);
    const hit=probe.hit;
-   axisDot.setAttribute('visibility',hit?'inherit':'hidden');
-   txt+=hit?`<br><span class="tipZone">${hit.tag} · 距发送端约 ${distanceLabel(hit.mm)}</span>`:`<br><span class="tipZone">${num<0?'入射前 · 可能有带限前响应':!opt.locate?'暂无位置映射':num>(opt.icZones?.[1].hi??2*sel().delayPs)?'首次往返后 · 可能有多次反射':'PCB 超出首次往返'}</span>`
+   axisDot.setAttribute('visibility',hit&&el.querySelector('.milAxis')?'inherit':'hidden');
+   txt+=hit?`<br><span class="tipZone">仅 PCB · ${hit.tag} · 距发送端约 ${distanceLabel(hit.mm)}</span>`:`<br><span class="tipZone">${num<0?'入射前 · 可能有带限前响应':!opt.locate?'暂无位置映射':num>(opt.icZones?.[1].hi??2*sel().delayPs)?'首次往返后 · 可能有多次反射':'PCB 超出首次往返'}</span>`
   }
   tip.hidden=!show;if(!show)return;
   tip.innerHTML=txt;

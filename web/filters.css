@@ -120,8 +120,8 @@ button:disabled,input:disabled{cursor:default;opacity:.5}
 #compare th{position:sticky;top:0;z-index:1}
 #deck{gap:10px;padding:13px 17px}
 #eyeLabel{font-size:12px;color:#acccde}
-#eyeFrames{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(320px,1fr);align-items:center;gap:20px;background:#0b1828;border:1px solid #27435b;border-radius:7px;padding:11px 16px}
-#eyeSurface>img{width:100%;height:auto;max-height:355px;object-fit:contain;display:block;min-width:0}
+#eyeFrames{display:grid;grid-template-columns:minmax(0,2.35fr) minmax(320px,1fr);align-items:center;gap:20px;background:#0b1828;border:1px solid #27435b;border-radius:7px;padding:11px 16px}
+#eyeSurface>img{width:100%;height:auto;max-height:clamp(400px,30vw,690px);object-fit:contain;display:block;min-width:0}
 .eyeStats{border-left:1px solid #2c445c;padding-left:20px;min-width:0}
 .eyeStat{display:grid;grid-template-columns:1fr 1fr 1.3fr;align-items:center;gap:4px;padding:10px 0;border-bottom:1px solid #263b50;color:#bfd6e6;font-size:13px}
 .eyeStat.head,.eyeStat.head strong{font-size:12px;color:#94b8ce;font-weight:500}
@@ -340,7 +340,7 @@ body.pinned{--barH:58px;--pageW:min(1380px,94%);overflow:hidden;height:100dvh}
 @container (min-width:926px) and (max-height:550px){
  #deck:not(:fullscreen):not(.expanded){gap:6px;padding:9px 14px}
  #deck:not(:fullscreen):not(.expanded) #eyeFrames{padding:6px 12px}
- #deck:not(:fullscreen):not(.expanded) #eyeSurface>img{max-height:clamp(170px,calc(100cqh - 164px),350px)}
+ #deck:not(:fullscreen):not(.expanded) #eyeSurface>img{max-height:clamp(190px,calc(100cqh - 142px),390px)}
  #deck .eyeStat{padding:clamp(2px,calc(4cqh - 11px),9px) 0}
  #deck .eyeMeta{margin-top:6px;line-height:1.7}
 }
@@ -353,7 +353,7 @@ body.pinned{--barH:58px;--pageW:min(1380px,94%);overflow:hidden;height:100dvh}
 }
 @container (max-width:925px) and (max-height:440px){
  #deck:not(:fullscreen):not(.expanded){gap:5px;padding:6px 8px}
- #deck:not(:fullscreen):not(.expanded) #eyeSurface>img{max-height:clamp(105px,calc(100cqh - 154px),250px)}
+ #deck:not(:fullscreen):not(.expanded) #eyeSurface>img{max-height:clamp(118px,calc(100cqh - 138px),280px)}
  #eyeLabel{display:none}
 }
 /* Time and voltage ruler. Match the SVG and raster viewport at every size. */

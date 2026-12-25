@@ -70,6 +70,22 @@ async function main(){
       const wantEdge=!!(r.s21&&!r.passive&&r.config.rise20to80Ps&&223.0383490548/r.config.rise20to80Ps>r.s21.ghz[0]);
       if(!!get('freq').querySelector('.edgeBand')!==wantEdge)throw Error('带宽阴影错误 '+current);
       if(!!r.tdr?.linkOhm!==get('tdrTitle').innerText.includes('全链路'))throw Error('TDR 参考面错误 '+current);
+      const t=r.tdr,svg=get('tdr').querySelector('svg'),n=r.route;
+      if(!!t!==!!svg||!!t?.multiDrop===get('tdrBranch').hidden)throw Error('TDR 显示状态错误 '+current);
+      if(t){
+       const last=t.timePs.at(-1),z=t.linkOhm||t.boardOhm;
+       const zones=!!(t.linkOhm&&n.packagePs&&2*(n.delayPs+n.packagePs[0]+n.packagePs[1])<=last);
+       if(svg.querySelectorAll('.icRegion').length!==(zones?2:0)||!!svg.querySelector('.pcbRegion')!==zones)throw Error('TDR 分区错误 '+current);
+       if(!!svg.querySelector('.boardRegion')!==!!(!t.linkOhm&&n.delayPs))throw Error('板级首返区错误 '+current);
+       const vals=z.slice(t.timePs.findIndex(x=>x>=0));
+       const marked=Array.from(svg.querySelectorAll('.tdrExtreme'),c=>z[t.timePs.indexOf(+c.dataset.time)]);
+       if(!marked.includes(Math.min(...vals))||!marked.includes(Math.max(...vals)))throw Error('TDR 极值错误 '+current);
+       if(t.load&&!get('probeLabel').innerText.includes(t.load))throw Error('TDR 负载错误 '+current);
+       if(zones){
+        const tx=(r.config.reverse??(r.config.direction==='Read'))?1:0;
+        if(Math.abs(+svg.querySelector('[data-end=tx]').dataset.stop-2*n.packagePs[tx])>1e-6)throw Error('TDR 方向错误 '+current)
+       }
+      }
       if(!!r.s21!==!!get('freq').querySelector('svg'))throw Error('S21 缺失或残留 '+current);
       if(bus==='DQ'&&r.s21){
        const s=r.s21,base=s.markerGhz??window.baseGhz;
@@ -133,7 +149,12 @@ async function main(){
    await jump('reflection');await $('#tdr').focus();await key('Home');await key('ArrowRight');await key('Enter');
    assert.match(await $('#traceHead').innerText(),/mm .*mil/);assert(await $('#spotTag').isVisible());
    assert.equal(await $('#tdr .icRegion').count(),2);assert.equal(await $('#tdr .pcbRegion').count(),1);
+   assert.match(await $('#tdrLegend').innerText(),/仅 PCB .*Ω/);
+   assert.equal(await $('#tdr .tdrExtreme').count(),2);
    await key('End');assert(await $('#spotTag').isHidden());await key('Escape');
+   await click('#tdrFull');await page.waitForTimeout(150);
+   assert.equal(await $('#tdrFull').innerText(),'退出全屏');
+   await click('#tdrFull');await page.waitForTimeout(150);
    await click('#tdrDetails summary');await $('#imp svg').waitFor();
    await $('#tdrDetails #signalPlot svg').waitFor({state:'visible'});
    await jump('channel');assert.equal(await $('#freq .edgeBand').count(),1);
@@ -153,6 +174,12 @@ async function main(){
    }
    await select('DQ');await click('#pinBtn');assert(!await $('body').evaluate(n=>n.classList.contains('pinned')));
    await click('#pinBtn');
+   await page.setViewportSize({width:1920,height:1080});await page.waitForTimeout(150);
+   const font=()=>$('#summaryTable td').first().evaluate(n=>parseFloat(getComputedStyle(n).fontSize));
+   const original=await font(),sel=await id();
+   assert(original>=18);assert((await $('#summaryTable').boundingBox()).width>1700);
+   await click('#tableZoom');assert(await font()>original);assert.equal(await id(),sel);
+   await click('#tableZoom');assert.equal(await font(),original);
    for(const width of [1440,1100,768,390,320]){
     await page.setViewportSize({width,height:850});await page.waitForTimeout(110);
     const metrics=await page.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,document.getElementById('reviewPane').clientHeight]);

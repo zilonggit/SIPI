@@ -1,6 +1,6 @@
 # 共享架构与数据接入
 
-**SIPI v2.1 · 数据格式 schema 1**　[离线演示](../examples/DDR-demo.html) · [最小输入](../templates/report.json) · [完整数据生成示例](../examples/make_demo.py)
+**SIPI v2.2 · 数据格式 schema 1**　[离线演示](../examples/DDR-demo.html) · [最小输入](../templates/report.json) · [完整数据生成示例](../examples/make_demo.py)
 
 新项目只需编写从求解器导出文件到 `report.json` 的转换程序。网页统一使用本仓库的模板和生成器。这样更换板卡、层数、通道数和速率时，不必复制一份网页再逐处改数字。
 
@@ -66,7 +66,7 @@ python audit.py private/report.json --plan private/coverage.json --html build/re
 
 ### 眼图与曲线
 
-v2.1 兼容 schema 1。接入 DDR 工程时先核对这些字段，再跑[验收](acceptance.md)。
+v2.2 兼容 schema 1。接入 DDR 工程时先核对这些字段，再跑[验收](acceptance.md)。
 
 | 字段 | 使用约定 |
 |---|---|
@@ -82,7 +82,9 @@ v2.1 兼容 schema 1。接入 DDR 工程时先核对这些字段，再跑[验收
 - **单线**　每条 DQ 每方向独立绑定 eye。windowPs 和 marginMv 成对提供。组窗口由转换程序按同一参考求交集，不能复制最窄单线。组左右界和最差电压可来自不同位。组切换单线仅更新当前定位，不改变组指标。
 - **差分**　同对 P/N 两行标相同 pair 和 eye，保持同工况、同接收器、同一组。差分 P−N 取 0 mV 参考，三维几何分别提供。
 - **眼图数据**　ref、uiPs、minMv、maxMv、phasePs、vrefMv、intervals 依次记录采样参考、周期、纵轴两端、采样相位、门限和有效 UI 数。tracesMv 为已对齐的多条电压数组，每条等间距覆盖 −0.75 到 +0.75 UI。也可提供 png 字段，内容为不含前缀的 Base64 PNG，880×386 像素，画图区左上 (74.5,32.5)，右下 (849.5,331.5)，图中包含原参考虚线。仅用一种方式。其他图片需先校准坐标，禁止直接拉伸套用。
-- **tdr**　timePs 严格递增且包含入射前后范围，boardOhm 和 linkOhm 至少一条，均与时间等长。refOhm 是探头阻抗，stepPs 是等效阶跃 10%–90% 时间。只有板级曲线、几何和延时齐全才给出定位。两探测面各自以入射为零点。
+- **tdr**　timePs 严格递增且包含入射前后范围，boardOhm 和 linkOhm 至少一条，均与时间等长。refOhm 是探头阻抗，stepPs 是等效阶跃 10%–90% 时间。只有板级曲线、几何和延时齐全才给出定位。两探测面各自以入射为零点。可加 `load` 文本描述接收负载或端接网络，`multiDrop` 布尔值表示多接收点共用发送端反射。按选中分支记录几何和延时。
+- **tdr.method**　可选文本。在 04 的折叠说明中给出频率范围、阶跃处理、采样步长、封装计算和模型边界。CSV 保留探头、负载、参考面和阶跃时间。
+- **视图状态**　表格放大、固定模式和 04 全屏只调整布局，不改变记录或数值。缩放后按实际画布重新投影游标。板级距离按时间和未放大的三维中心线计算。
 - **s21**　ghz 严格递增，db 是 PCB 正向传输 dB。可选 linkDb 为带载传输，数组都与频率等长。ports 明示参考阻抗及其他端口条件。可选 markerGhz 覆盖频率标线基频。数据类默认取 rateMTs / 2000 GHz。
 - **通用指标**　metrics 是由 label、value、unit、reference、source 组成的数组。第一个指标可用于通用表排序，排序时保证同类同量纲。series 可给出 title、xUnit、yUnit、x、y，X 严格递增。相同标题和单位共用 Y 范围。见[两测点示例](../examples/series.json)。
 
@@ -92,7 +94,7 @@ v2.1 兼容 schema 1。接入 DDR 工程时先核对这些字段，再跑[验收
 |---|---|
 | [build.py](../build.py) | 检查引用、单位字段、数组形状、分组和眼图复用，按固定顺序嵌入 CSS、JS、JSON。 |
 | [audit.py](../audit.py) | 比对独立数量计划、交付 JSON 和模板重建页面，列出 DQ 对照缺口及轨迹抽样提示。 |
-| [shell.html](../web/shell.html)、[style.css](../web/style.css)、[filters.css](../web/filters.css)、[bus.css](../web/bus.css)、[shared.css](../web/shared.css) | 单一页面框架、配色、尺寸、固定表格、折叠区和窄屏响应。 |
+| [shell.html](../web/shell.html)、[style.css](../web/style.css)、[filters.css](../web/filters.css)、[bus.css](../web/bus.css)、[shared.css](../web/shared.css)、[sizing.css](../web/sizing.css) | 单一页面框架、配色、尺寸、固定表格、折叠区和窄屏响应。 |
 | [core.js](../web/core.js)、[selection.js](../web/selection.js)、[menu.js](../web/menu.js) | 标准化、筛选、排名和单一选择状态。所有入口汇入 selectRow，子图只读取 current 和 sel。 |
 | [eyes.js](../web/eyes.js)、[ruler.js](../web/ruler.js) | 波形、参考线、像素到工程单位换算、A/B 游标。 |
 | [board.js](../web/board.js)、[locator.js](../web/locator.js) | Canvas 投影、过孔、地孔、路径累计弧长与板级游标。 |

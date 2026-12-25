@@ -42,6 +42,24 @@ class ReleaseTests(unittest.TestCase):
         e["tracesMv"] = e["tracesMv"][::8]
         self.assertEqual(audit(self.d)["显示轨迹少于统计 UI"], [self.r["eye"]])
 
+    def test_tdr_coverage_and_distinct_curves(self):
+        self.plan["tdrByCase"] = {"Write": {"board": 32, "link": 32}}
+        self.assertEqual({}, audit(self.d, self.plan))
+        self.r["tdr"]["linkOhm"] = self.r["tdr"]["boardOhm"]
+        self.assertIn("TDR 双曲线逐点相同，需核查参考面", audit(self.d, self.plan))
+        del self.r["tdr"]["linkOhm"]
+        with self.assertRaisesRegex(ValueError, "tdrByCase"):
+            audit(self.d, self.plan)
+
+    def test_tdr_fields_and_extent(self):
+        t = self.r["tdr"]
+        t["multiDrop"] = 1
+        with self.assertRaisesRegex(ValueError, "multiDrop"):
+            validate(self.d)
+        t.update(multiDrop=True, load="示例接收 40 Ω")
+        self.d["paths"][self.r["path"]]["packagePs"] = [1000, 1000]
+        self.assertIn("TDR 时间范围未覆盖封装末端", audit(self.d))
+
     def test_decision_thresholds_must_bracket_reference(self):
         self.d["eyes"][self.r["eye"]].update(decisionMv=[400, 500], decisionSource="错误输入")
         with self.assertRaisesRegex(ValueError, "双门限"):

@@ -103,7 +103,7 @@ def demo():
             return math.exp(-((t-center)/width)**2)
         board = [round(40+3*pulse(t, 55, 50)+5*pulse(t, 2*tau, 65)+math.sin(t/72+seed), 3) for t in time]
         link = [round(40-(11+seed % 8)*pulse(t, 40, 74)+4*pulse(t, 2*tau+125, 80)+2*math.sin(t/80), 3) for t in time]
-        r["tdr"] = dict(timePs=time, boardOhm=board, linkOhm=link, refOhm=40, stepPs=105)
+        r["tdr"] = dict(timePs=time, boardOhm=board, linkOhm=link, refOhm=40, stepPs=105, load="示例接收 40 Ω")
         ghz = [i/10 for i in range(81)]
         db = [round(-.45*x-1.8*pulse(x, 5+seed % 3, .6)-.15*math.sin(x*seed*.14)**2, 3) for x in ghz]
         r["s21"] = dict(ghz=ghz, db=db, ports="示例 40 Ω → 40 Ω",

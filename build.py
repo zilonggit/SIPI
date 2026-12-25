@@ -9,7 +9,7 @@ from pathlib import Path
 
 WEB = Path(__file__).resolve().parent / "web"
 SCRIPTS = "core selection menu ruler eyes board locator plot channels runtime".split()
-STYLES = "style filters bus shared".split()
+STYLES = "style filters bus shared sizing".split()
 STATES = ("FAIL", "OPEN", "PASS", "NA")
 
 
@@ -210,6 +210,12 @@ def validate(d):
             t = r["tdr"]
             vector(t["timePs"], k + ".timePs", ascending=True)
             require(positive(t["refOhm"]) and positive(t["stepPs"]), k + ".tdr")
+            if "load" in t:
+                require(text(t["load"]), k + ".tdr.load")
+            if "method" in t:
+                require(text(t["method"]), k + ".tdr.method")
+            if "multiDrop" in t:
+                require(isinstance(t["multiDrop"], bool), k + ".tdr.multiDrop")
             require(t["timePs"][0] <= 0 < t["timePs"][-1], k + " 缺少 TDR 入射起点")
             require("boardOhm" in t or "linkOhm" in t, k + ".tdr")
             for name in ("boardOhm", "linkOhm"):
