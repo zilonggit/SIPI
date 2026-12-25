@@ -1,6 +1,6 @@
 # SIPI · DDR 仿真与报告规范
 
-**v2.0　|　板级评审　|　中文离线网页**
+**v2.1　|　板级评审　|　中文离线网页**
 
 [DDR 仿真规范](docs/ddr-simulation.md)　·　[报告规范](docs/report.md)　·　[共享架构与数据格式](docs/architecture.md)　·　[验收清单](docs/acceptance.md)
 
@@ -23,9 +23,12 @@
 python examples/make_demo.py
 python build.py examples/demo.json --check
 python build.py examples/demo.json -o build/demo.html
+python audit.py examples/demo.json --plan examples/coverage.json --html build/demo.html --strict
 ```
 
 实际项目把 `examples/demo.json` 换成自己的 `private/report.json`，并将输出指向独立的项目目录。只想试用空白模板时运行 `python build.py templates/report.json -o build/starter.html`。已有其他类型曲线时可运行 `python build.py examples/series.json -o build/series.html`。
+
+**交付前对比**　按本板拓扑预先填写[应测清单](examples/coverage.json)。[audit.py](audit.py) 对比清单、JSON 和成品网页，单列抽样图及 DQ 链路缺口。首次交付或改版时还要做[浏览器逐行检查和原始样本回查](docs/acceptance.md)。同一界面允许不同板卡使用各自的模型、阻抗、速率和评审依据。
 
 ## 统一的网页操作
 

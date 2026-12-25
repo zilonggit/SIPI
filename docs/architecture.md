@@ -1,6 +1,6 @@
 # 共享架构与数据接入
 
-**SIPI v2.0 · 数据格式 schema 1**　[离线演示](../examples/DDR-demo.html) · [最小输入](../templates/report.json) · [完整数据生成示例](../examples/make_demo.py)
+**SIPI v2.1 · 数据格式 schema 1**　[离线演示](../examples/DDR-demo.html) · [最小输入](../templates/report.json) · [完整数据生成示例](../examples/make_demo.py)
 
 新项目只需编写从求解器导出文件到 `report.json` 的转换程序。网页统一使用本仓库的模板和生成器。这样更换板卡、层数、通道数和速率时，不必复制一份网页再逐处改数字。
 
@@ -29,6 +29,7 @@ flowchart LR
 ```sh
 python build.py private/report.json --check
 python build.py private/report.json -o build/report.html
+python audit.py private/report.json --plan private/coverage.json --html build/report.html
 ```
 
 4. 对照[验收清单](acceptance.md)复查。交付 HTML、摘要、CSV 和允许交付的证据。网页包含嵌入数据，按原始结果相同的权限管理。仅可公开共享模板与合成演示。
@@ -65,6 +66,19 @@ python build.py private/report.json -o build/report.html
 
 ### 眼图与曲线
 
+v2.1 兼容 schema 1。接入 DDR 工程时先核对这些字段，再跑[验收](acceptance.md)。
+
+| 字段 | 使用约定 |
+|---|---|
+| `rows[].role` | 可选，物理 kind 为 DM 或 DBI 的复用线可按工况指定 DM 或 DBI。DM 只用于 Write。保留原始网络名与引脚，功能列、搜索和复核按工况区分。 |
+| `rows[].passive` | 仅无源记录设为 true。注明 note，省略 eye、windowPs 和 marginMv。仍可提供 tdr、s21、series。即使所属工况有上升沿也不画阴影。 |
+| `eyes[id].decisionMv` | 可选，严格双门限 [VIL, VIH]，须夹住 vrefMv，另填 decisionSource。此口径下 marginMv 是相对两侧门限的最差单边裕量，要求大于零。仅有中心 Vref 时省略该字段。 |
+| `eyes[id].tracesMv` | 统计 UI 数记在 intervals，轨迹数取数组长度。尽量保留所有 UI。若导入 PNG，直接在图上标出抽样方式、门限与轨迹数。 |
+| `rows[].s21.linkLabel` | 提供 linkDb 时可指定曲线名以区分带载电压传递与重归一化功率波 S 参数。端接和参考面记录在 ports、工况及原始证据中。 |
+| `rows[].series` | DDR 的反射等附加曲线放在 04 折叠区。非 DDR 通用项目的主曲线仍放在 02。 |
+
+设置 DQ 初筛依据后才开放参考值调整。四个量需分别接入，即 `tdr.boardOhm`、`tdr.linkOhm`、`s21.db`、`s21.linkDb`。有原始 50 Ω 扫频数据时保留原件。只有参考面、时间及负载条件可对比时才传入同图曲线。缺项用复核记录说明。不要用 0、复制曲线或换标签补齐。
+
 - **单线**　每条 DQ 每方向独立绑定 eye。windowPs 和 marginMv 成对提供。组窗口由转换程序按同一参考求交集，不能复制最窄单线。组左右界和最差电压可来自不同位。组切换单线仅更新当前定位，不改变组指标。
 - **差分**　同对 P/N 两行标相同 pair 和 eye，保持同工况、同接收器、同一组。差分 P−N 取 0 mV 参考，三维几何分别提供。
 - **眼图数据**　ref、uiPs、minMv、maxMv、phasePs、vrefMv、intervals 依次记录采样参考、周期、纵轴两端、采样相位、门限和有效 UI 数。tracesMv 为已对齐的多条电压数组，每条等间距覆盖 −0.75 到 +0.75 UI。也可提供 png 字段，内容为不含前缀的 Base64 PNG，880×386 像素，画图区左上 (74.5,32.5)，右下 (849.5,331.5)，图中包含原参考虚线。仅用一种方式。其他图片需先校准坐标，禁止直接拉伸套用。
@@ -77,6 +91,7 @@ python build.py private/report.json -o build/report.html
 | 文件 | 维护边界 |
 |---|---|
 | [build.py](../build.py) | 检查引用、单位字段、数组形状、分组和眼图复用，按固定顺序嵌入 CSS、JS、JSON。 |
+| [audit.py](../audit.py) | 比对独立数量计划、交付 JSON 和模板重建页面，列出 DQ 对照缺口及轨迹抽样提示。 |
 | [shell.html](../web/shell.html)、[style.css](../web/style.css)、[filters.css](../web/filters.css)、[bus.css](../web/bus.css)、[shared.css](../web/shared.css) | 单一页面框架、配色、尺寸、固定表格、折叠区和窄屏响应。 |
 | [core.js](../web/core.js)、[selection.js](../web/selection.js)、[menu.js](../web/menu.js) | 标准化、筛选、排名和单一选择状态。所有入口汇入 selectRow，子图只读取 current 和 sel。 |
 | [eyes.js](../web/eyes.js)、[ruler.js](../web/ruler.js) | 波形、参考线、像素到工程单位换算、A/B 游标。 |

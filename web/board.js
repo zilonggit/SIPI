@@ -159,7 +159,7 @@ function drawBoard(canvas,mini){
    if(n.via.length===1||j&&j<n.via.length-1){labels.unshift([proj(v.p,top),'V'+(j+1)+' · L'+v.layers.join('/L'),'#ffcd74',j,-1]);return}
    let q=j?last(pts):pts[0],p=point(q),rad=Math.max(mini?3:4.2,k*.2);
    ring([p[0],p[1]+1.2],rad,'#8c581e');ring(p,rad,'#ffe2a0');ring(p,rad*.74,'#f6b641');
-   labels.unshift([proj(v.p,zt),'V'+(j+1)+' · '+(j?n.b:n.a),'#ffcd74',j,-1])
+   labels.unshift([proj(v.p,depth(q)),'V'+(j+1)+' · '+(j?n.b:n.a),'#ffcd74',j,-1])
  });
  const activePoint=drawTraceBand(c,n,proj,k,mini);
  c.restore();

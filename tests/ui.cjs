@@ -46,20 +46,45 @@ async function main(){
    assert(await $('#noRoute').isVisible());
    assert((await $('#verdict').innerText()).includes('OPEN'));
   }else if(process.argv.includes('--walk')){
+   await page.evaluate(()=>{
+    const d=JSON.parse(document.getElementById('raw').textContent);
+    window.expected=new Map(d.rows.map(r=>[r.id,{...r,route:d.paths[r.path],config:d.cases[r.case]}]));
+    window.showScreen=!!d.meta.screen;window.baseGhz=d.meta.rateMTs/2000
+   });
    const seen=new Set();let count=0;
    for(const kind of await $('#signalKinds button').evaluateAll(nodes=>nodes.map(x=>x.dataset.bus))){
     await select(kind);
-    if(kind==='DQ')await click('[data-scope=all]');
-    const result=await page.evaluate(async()=>{
+    if(kind==='DQ'){
+     assert.equal(await $('#refBtn').isVisible(),await page.evaluate(()=>window.showScreen));
+     if(await $('#scope').isVisible())await click('[data-scope=all]');
+    }
+    const result=await page.evaluate(async bus=>{
      const get=k=>document.getElementById(k),ids=[];
      for(const row of get('summaryTable').querySelectorAll('tbody tr')){
       row.click();
       const current=get('eyes').dataset.row,im=get('eyeSurface')?.querySelector('img');
+      const r=window.expected.get(current);
+      if(!r||current!==row.querySelector('[data-id]').dataset.id||(r.role||r.route.kind)!==bus)throw Error('选行错误 '+current);
+      if(r.eye!==im?.dataset.eye)throw Error('眼图不符 '+current);
+      if(get('signalPlot').getBoundingClientRect().height>0)throw Error('附加曲线未折叠 '+current);
+      const wantEdge=!!(r.s21&&!r.passive&&r.config.rise20to80Ps&&223.0383490548/r.config.rise20to80Ps>r.s21.ghz[0]);
+      if(!!get('freq').querySelector('.edgeBand')!==wantEdge)throw Error('带宽阴影错误 '+current);
+      if(!!r.tdr?.linkOhm!==get('tdrTitle').innerText.includes('全链路'))throw Error('TDR 参考面错误 '+current);
+      if(!!r.s21!==!!get('freq').querySelector('svg'))throw Error('S21 缺失或残留 '+current);
+      if(bus==='DQ'&&r.s21){
+       const s=r.s21,base=s.markerGhz??window.baseGhz;
+       const i=s.ghz.findIndex(v=>v>=base);
+       if(i>0){
+        const w=(base-s.ghz[i-1])/(s.ghz[i]-s.ghz[i-1]);
+        const value=(1-w)*s.db[i-1]+w*s.db[i];
+        if(Math.abs(parseFloat(get('freqRead').textContent)-value)>.000501||!get('freqRead').textContent.includes(base.toFixed(3)+' GHz'))throw Error('S21 标频错位 '+current)
+       }
+      }
       if(im){await im.decode();ids.push(im.dataset.eye)}
       if(!['route','reflection','channel'].every(k=>get(k).dataset.row===current))throw Error(current);
      }
      return ids
-    });
+    },kind);
     count+=await rows.count();result.forEach(x=>seen.add(x));console.log(kind,await rows.count())
    }
    assert.equal(count,data.count);assert.equal(seen.size+data.groups,data.eyes)
@@ -68,6 +93,9 @@ async function main(){
    const top=await rows.allInnerTexts();
    assert.equal(top.filter(s=>s.includes('侧写')).length,2);
    assert.equal(top.filter(s=>s.includes('侧读')).length,2);
+   assert(await $('#signalPlot').isHidden());
+   assert.equal(await $('#curveCounts').count(),1);
+   assert.match(await $('#eyeFrames .eyeMeta').innerText(),/电压限制位/);
    const first=await id(),firstEye=await eye();
    const axis=()=>page.evaluate(()=>['tdr','freq'].map(id=>Array.from(document.getElementById(id).querySelectorAll('text[text-anchor=end]')).filter(t=>+t.getAttribute('x')<36).map(t=>t.textContent)));
    const limits=await axis();
@@ -107,6 +135,7 @@ async function main(){
    assert.equal(await $('#tdr .icRegion').count(),2);assert.equal(await $('#tdr .pcbRegion').count(),1);
    await key('End');assert(await $('#spotTag').isHidden());await key('Escape');
    await click('#tdrDetails summary');await $('#imp svg').waitFor();
+   await $('#tdrDetails #signalPlot svg').waitFor({state:'visible'});
    await jump('channel');assert.equal(await $('#freq .edgeBand').count(),1);
    await click('#channelDetails summary');
    const pending=page.waitForEvent('download');await click('#export');
@@ -116,6 +145,11 @@ async function main(){
    for(const k of ['DM','DQS','ADDR','CMD','CK','AUX']){
     await select(k);await sync();assert.equal(await $('#deck').isVisible(),k!=='AUX');
     assert.equal(await $('#tdr svg').count(),0);
+    if(k==='ADDR'){
+     await $('#findPath').fill('A3');assert.equal(await rows.count(),2);
+     assert.match(await $('#eyeLabel').innerText(),/520 \/ 680 mV/);
+     for(const item of await rows.allInnerTexts())assert.doesNotMatch(item,/A13/)
+    }
    }
    await select('DQ');await click('#pinBtn');assert(!await $('body').evaluate(n=>n.classList.contains('pinned')));
    await click('#pinBtn');

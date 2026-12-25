@@ -9,7 +9,14 @@ function matches(r,skip=''){
  for(const [k,set] of Object.entries(filter.sets))if(k!==skip&&!facetValues(r,k).some(v=>set.has(v)))return false;
  if(filter.low&&!lowRow(r))return false;
  const fields=(r.rows||[r]).flatMap(o=>[o.case,o.g,o.s,o.side,o.device,o.tx,o.rx,o.layer,zh(o.m),o.id]).map(s=>s.toUpperCase());
- return filter.text.split(/\s+/).every(w=>fields.some(s=>/^(DQ|U|L)\d+$/.test(w)?s===w:s.includes(w)))
+ // An address like A3 must not match unrelated pins such as U7.BA38.
+ return filter.text.split(/\s+/).every(w=>{
+  if(/^[A-Z_]+\d+$/.test(w)){
+   if(state.kind==='ADDR'&&/^A\d+$/.test(w))return r.s.toUpperCase()===w;
+   return fields.includes(w)
+  }
+  return fields.some(s=>s.includes(w))
+ })
 }
 function resetFilter(){
  pause();closeMenu();
@@ -72,22 +79,23 @@ function applyFilter(keep=false){
  $('rank').value=filter.rank;$('onlyLow').checked=filter.low;
  $('matched').textContent=`显示 ${queue.length} / ${matched.length} 项`+(state.kind==='DQ'?`　读 ${queue.filter(r=>r.m==='Read').length}　写 ${queue.filter(r=>r.m==='Write').length}`:'');
  const t=$('summaryTable'),single=filter.level==='bit',dq=state.kind==='DQ';
- const link=(r,txt=r.s)=>`<button class="rowlink" data-id="${r.id}">${txt}</button>`;
- const heads=[col('方向','direction'),col(single?'信号':'组 / 颗粒','weak'),col(single?'组 / 颗粒':'电压限制位','chip'),col('内层','layer')];
- const values=queue.map(q=>[q.side+' 侧'+zh(q.m),single?link(q):q.g+' / '+q.device,single?q.g+' / '+q.device:link(byId.get(q.weak)),q.layer]);
+ const link=(r,txt=signalName(r))=>`<button class="rowlink" data-id="${r.id}">${txt}</button>`;
+ const group=q=>q.g===q.device?q.g:q.g+' / '+q.device;
+ const heads=[col('方向','direction'),col(single?(dq?'DQ 位号':'信号'):'组 / 颗粒','weak'),col(single?'组 / 颗粒':'电压限制位','chip'),col('内层','layer')];
+ const values=queue.map(q=>[q.side+' 侧'+zh(q.m),single?link(q):group(q),single?group(q):link(byId.get(q.weak)),q.layer]);
  const add=(header,fn)=>{heads.push(...header);queue.forEach((q,i)=>values[i].push(...fn(q)))};
  const ref=dq&&M.screen?'参考范围':'同类中间 50%';
  if(viewRows().some(q=>Number.isFinite(q.windowPs))){
-  add(pairHead((single?'窗口':'组窗口')+' ps'+(filter.rank==='time'?' ↑':''),ref,'win'),q=>resultPair(q,'windowPs'));
+  add(pairHead((single?(dq?'位窗口':'窗口'):'组窗口')+' ps'+(filter.rank==='time'?' ↑':''),ref,'win'),q=>resultPair(q,'windowPs'));
   if(dq)add(pairHead('占比 UI',ref,'ratio'),q=>resultPair(q,'ui',3));
   if(dq)add([col(single?'组内限制项':'限制位 左 / 右','limits')],q=>{
    if(single)return [[q.parent?.left.includes(q.id)?'左界':'',q.parent?.right.includes(q.id)?'右界':'',q.parent?.weak===q.id?'电压':''].filter(Boolean).join('、')||'—'];
    const buttons=ids=>ids.map(id=>link(byId.get(id))).join(' ');
    return [`<span class="pairPins">${buttons(q.left)} / ${buttons(q.right)}</span>`]
   });
-  add(pairHead('单边 mV'+(filter.rank==='volt'?' ↑':''),dq&&M.screen?'推荐下限':ref,'volt'),q=>resultPair(q,'marginMv'))
+  add(pairHead('单边 mV'+(filter.rank==='volt'?' ↑':''),dq&&M.screen?'推荐下限':viewRows().some(q=>D.eyes[q.eye]?.decisionMv)?'参考下限':ref,'volt'),q=>resultPair(q,'marginMv'))
  }
- if(!dq&&queue.some(q=>q.metrics?.length)){
+ if(!dq&&queue.some(q=>q.metrics?.length)&&!queue.some(q=>Number.isFinite(q.windowPs))){
   add(['指标','仿真值',col('参考范围','refCell')],q=>{const a=q.metrics?.[0];return a?[a.label,a.value+' '+a.unit,a.reference]:['—','—','待确认']})
  }
  if(!dq)add([M.profile==='DDR'?'发射球位':'起点'],q=>[q.tx]);
@@ -97,7 +105,8 @@ function applyFilter(keep=false){
  t.innerHTML=queue.length?tbl(heads,values):'<div class="emptyState">没有符合条件的有效结果。<button class="outline" id="clearEmpty">重置筛选</button></div>';
  if(!queue.length)$('clearEmpty').onclick=resetFilter;
  t.scrollTop=t.scrollLeft=0;
- $('summaryNote').textContent=dq&&M.screen?`匹配项中 ${matched.filter(lowRow).length} 项偏低 · 工程初筛`:'同类统计只作对照';
+ const dual=matched.filter(q=>D.eyes[q.eye]?.decisionMv&&Number.isFinite(q.marginMv));
+ $('summaryNote').textContent=dq&&M.screen?`匹配项中 ${matched.filter(lowRow).length} 项偏低 · 工程初筛`:dual.length?`双门限裕量 ≤ 0 共 ${dual.filter(q=>q.marginMv<=0).length} / ${dual.length} 项 · 按工况计`:'同类统计只作对照';
  for(const id of ['refLine','eyes','route','reflection','channel'])$(id).hidden=!queue.length;
  position=-1;
  if(queue.length)selectRow(Math.max(0,queue.findIndex(q=>q.id===prev)));
@@ -113,7 +122,7 @@ function syncSummary(){
  const rect=row.getBoundingClientRect(),box=t.getBoundingClientRect(),h=t.querySelector('thead').getBoundingClientRect().height;
  if(rect.top<box.top+h)t.scrollTop+=rect.top-box.top-h;
  else if(rect.bottom>box.top+t.clientHeight)t.scrollTop+=rect.bottom-box.top-t.clientHeight;
- $('selectedLabel').textContent=r.g+' '+zh(r.m)+' · '+(state.overlay?'组叠加':r.s);
+ $('selectedLabel').textContent=r.g+' '+zh(r.m)+' · '+(state.overlay?'组叠加':signalName(r));
  $('dqStrip').hidden=!q.rows;
  if(q.rows){
   $('dqStrip').innerHTML='<button data-id="">组叠加</button>'+q.rows.map(x=>`<button data-id="${x.id}">${x.s}</button>`).join('');

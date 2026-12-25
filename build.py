@@ -107,6 +107,11 @@ def check_eye(e, tag):
     require(positive(e["uiPs"]) and type(e["intervals"]) is int and e["intervals"] > 0, tag)
     require(all(number(e[k]) for k in ("minMv", "maxMv", "vrefMv", "phasePs")), tag)
     require(e["minMv"] < e["vrefMv"] < e["maxMv"] and abs(e["phasePs"]) <= .75 * e["uiPs"], tag)
+    if "decisionMv" in e:
+        vector(e["decisionMv"], tag + ".decisionMv", 2, ascending=True)
+        low, high = e["decisionMv"]
+        require(e["minMv"] < low < e["vrefMv"] < high < e["maxMv"], tag + " 双门限与坐标范围不符")
+        fields(e, "decisionSource", tag)
     require(("png" in e) != ("tracesMv" in e), tag + " 每张眼图只允许一种输入")
     if "png" in e:
         image = base64.b64decode(e["png"], validate=True)
@@ -182,6 +187,16 @@ def validate(d):
         observed.add((r["case"], r["path"]))
         p = d["paths"][r["path"]]
         c = d["cases"][r["case"]]
+        if "role" in r:
+            require(p["kind"] in ("DM", "DBI") and r["role"] in ("DM", "DBI"),
+                    k + " role 只用于区分同一条线的 DM / DBI 功能")
+            require(c["direction"] in ("Read", "Write") and
+                    (r["role"] != "DM" or c["direction"] == "Write"), k + " DM 只适用于写")
+        if "passive" in r:
+            require(type(r["passive"]) is bool, k + ".passive")
+            if r["passive"]:
+                require(text(r.get("note")) and not any(x in r for x in ("eye", "windowPs", "marginMv")),
+                        k + " 仅无源记录应注明原因，不得给出功能眼图或采样结果")
         if p["kind"] == "DQ":
             require(c["direction"] in ("Read", "Write"), k + " DQ 方向应为 Read 或 Write")
         if "series" in r:
@@ -203,6 +218,8 @@ def validate(d):
         if "s21" in r:
             s = r["s21"]
             fields(s, "ports", k)
+            if "linkLabel" in s:
+                require("linkDb" in s and text(s["linkLabel"]), k + ".s21.linkLabel")
             if "markerGhz" in s:
                 require(positive(s["markerGhz"]), k + ".s21.markerGhz")
             vector(s["ghz"], k + ".ghz", ascending=True)

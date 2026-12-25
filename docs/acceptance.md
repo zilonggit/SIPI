@@ -17,12 +17,26 @@
 | 06 | 最差接收端、限值来源、覆盖、风险、失败日志及下一步动作能回查。离线包内 HTML 与单独交付的版本一致。 |
 | 屏幕 | 在宽屏、笔记本和窄屏检查表头、菜单、参考列、游标与标签。窄表在容器内滚动，全页不能横向溢出。 |
 
+## 出现差异时怎样复核
+
+| 检查位置 | 可重复的动作 | 交付条件 |
+|---|---|---|
+| 01 搜索 | 用一条地址号、一个带相同字符的球位和一条相近地址号做反例。再选接收端与基线。 | 位号精确命中，基线与对照不混计。读写复用线按功能分类，方向和物理引脚一致。 |
+| 02 眼图 | 从存档按同一相位重新读取最低高电平、最高低电平、窗口左右界、门限风险数。抽查最差地址、一个读位和一个写位。 | 图在 02 首屏，附加反射曲线默认折叠。原始统计能复算，保留负号和零窗口。若画面漏掉风险事件，则补齐轨迹或注明抽样限制与 OPEN。 |
+| 03 地孔 | 从每端负端口节点查 XY，与网页星号坐标及单位换算比对。 | 邻近孔不直接标星。换方向不改变物理坐标，底面焊球用其实际层高。 |
+| 04 双参考 | 分别检查含封装、仅板、无曲线三种输入。 | 缺全链路时不画封装色带、不复用板级曲线。提供双曲线时验证共同探头、时间与端接口径。 |
+| 05 标频 | 用两个扫频点之间的标频检查图例、曲线点与 CSV 插值，并切到无源行。 | 原始频点不动，插值读数在显示舍入误差内，阴影随来源切换。 |
+| 06 归档 | 打开最终交付包中的 HTML，复核修订号、记录数与关键读数。 | 重建结果与交付网页一致，ZIP 与目录文件一致。列出尚缺的曲线、抽样工况和签核阻碍。 |
+
 ## 自动检查
 
 在仓库根目录执行。第一项使用 Python 标准库。浏览器测试使用已安装的 Node.js、Playwright 和 Chromium，生成网页和日常查看无需这些测试工具。使用本地 Chrome 时，可把环境变量 `CHROME_PATH` 指向浏览器可执行文件。
 
 ```sh
 python -m unittest discover -s tests
+python examples/make_demo.py
+python build.py examples/demo.json -o examples/DDR-demo.html
+python audit.py examples/demo.json --plan examples/coverage.json --html examples/DDR-demo.html --strict
 python build.py templates/report.json -o build/starter.html
 python build.py examples/series.json -o build/series.html
 node tests/ui.cjs build/starter.html --starter
@@ -30,5 +44,14 @@ node tests/ui.cjs build/series.html --series
 node tests/ui.cjs examples/DDR-demo.html
 node tests/ui.cjs examples/DDR-demo.html --walk
 ```
+
+**实际项目**　参照[应测数量示例](../examples/coverage.json)建立项目自己的 `coverage.json`。从拓扑、功能使能和已批准工况分别计算物理路径总数 paths、组数 groups、独立图与叠加图总数 eyes、每个工况和功能的记录数 rowsByCase。不要从交付 JSON 自动复制计数作为验收依据。
+
+```sh
+python audit.py private/report.json --plan private/coverage.json --html build/report.html
+node tests/ui.cjs build/report.html --walk
+```
+
+`build.py --check` 只检查数据结构。数量或网页版本不符时 `audit.py` 返回 2。能一致重建时，它列出 DQ 读写、眼图、初筛、封装、双曲线和抽样缺口。普通模式允许保留 OPEN 交付阶段结果，`--strict` 遇到这些缺口返回 1。通过仍需人工核对网络身份、真实参考面、波形来源、非 DQ 覆盖与电气签核。PNG 的抽样程度需人工确认。
 
 默认测试按合成样例核对预期数量。已接入的 DDR 工程可用 `node tests/ui.cjs build/report.html --walk` 逐行切换并检查图片解码、通路联动和离线请求。每个组都提供叠加眼图时，独立眼图数加组数应等于总图数。测试不能证明工程与硬件相符，仍需按清单进行电气复核。

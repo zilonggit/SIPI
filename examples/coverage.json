@@ -1,0 +1,12 @@
+{
+  "paths": 64,
+  "groups": 8,
+  "eyes": 96,
+  "rowsByCase": {
+    "Write": {"DQ": 32, "DQS": 8, "DM": 4},
+    "Read": {"DQ": 32, "DQS": 8},
+    "Clock": {"CK": 8},
+    "CA": {"ADDR": 4, "CMD": 4},
+    "Static": {"AUX": 4}
+  }
+}

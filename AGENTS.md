@@ -4,3 +4,4 @@
 - 用明确指定并确认版本的输入。缺少工程时保留假设与缺口，不自动搜索附近的 Vivado 工程。未经确认的工程不用于球位判定。
 - 复用 `web/`、`build.py` 和 schema 1。项目适配放在数据转换层。优先维护共享组件，让所有报告获得相同的交互。保留 01 统一筛选及 02 至 05 同步切换。
 - 真实输入与生成报告放在项目受控目录。仓库演示仅用合成数据。修改模板后用 `python examples/make_demo.py` 和 `python build.py examples/demo.json -o examples/DDR-demo.html` 重建示例，按 [验收清单](docs/acceptance.md) 回归。
+- DDR 交付时按设计清点 `coverage.json`，用 `audit.py` 比对交付清单、JSON 与网页，再做 `tests/ui.cjs --walk` 逐行检查。区分板级和全链路、基线和对照、统计与展示轨迹。记录缺口及依据，勿将模板通过等同于仿真通过。

@@ -18,6 +18,12 @@
 .eyeStat strong .metric small{display:none}
 #eyeTop{gap:8px}
 #eyeTop span{font-size:12px}
+#eyeScope{color:#176167}
+.eyeStats .eyeMeta,#portLabels{overflow-wrap:anywhere}
+#portLabels{white-space:normal;text-align:right}
+#freqRead,#tdrRead{flex-wrap:wrap}
+#summaryTable td.refCell{white-space:nowrap}
+#summaryTable td.weak .rowlink{white-space:nowrap}
 #summaryTable td.limits{white-space:nowrap}
 #summaryTable .limits .pairPins{min-width:max-content}
 #facets{flex-wrap:wrap}

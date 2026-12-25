@@ -120,7 +120,8 @@
     <div class="probeFoot"><span id="locHelp">移动竖线定位 · 单击锁定</span><button id="clearTrace" class="textLink" disabled>清除</button></div>
    </article>
   </div>
-  <details id="tdrDetails"><summary>IC 分区、定位公式与走线截面阻抗</summary>
+  <details id="tdrDetails"><summary>IC 分区、定位公式与走线截面阻抗<span id="seriesLabel"></span></summary>
+   <div id="extraPlot"></div>
    <div class="chartgrid extraChannels">
     <article><div class="charthead"><b id="impTitle">特征阻抗 Z₀</b><span class="minor">均匀线段 · 二维截面估算</span></div><div id="impRead" class="bigValue"></div><div class="plot" id="imp"></div><div id="impLegend" class="legend"></div><div class="chartnote" id="impNote"></div></article>
     <article><div class="charthead"><b>反射时间与 PCB 位置</b></div><div class="chartnote" id="traceMethod"></div><div class="chartnote" id="tdrNote"></div></article>
@@ -153,7 +154,7 @@
   <details><summary>范围与局限</summary><div id="limitations" class="detailsbody"></div></details>
   <button id="methodLink" style="margin-top:14px">查看数据与方法 ↗</button>
  </section>
- <footer>SIPI　 /　 <span id="reportId"></span>　 ·　 共享模板 v2.0　　<span>本地文件 · 无需联网</span></footer>
+ <footer>SIPI　 /　 <span id="reportId"></span>　 ·　 共享模板 v2.1　　<span>本地文件 · 无需联网</span></footer>
  </div>
 </main>
 <dialog id="method"><div class="dialogTitle"><h2>数据来源与判读方法</h2><button id="close" aria-label="关闭">×</button></div><div class="detailsbody" id="methodBody"></div></dialog>

@@ -3,6 +3,13 @@ function nearest(a,x){
  while(hi>lo+1){const mid=(hi+lo)>>1;if(a[mid]>x)hi=mid;else lo=mid}
  return Math.abs(a[lo]-x)<=Math.abs(a[hi]-x)?lo:hi
 }
+// Interpolate the displayed dB polyline only. Keep the original sweep for hover and export.
+function markerAt(s,x){
+ const a=s.ghz,i=nearest(a,x),j=i+(a[i]<x?1:-1);
+ if(a[i]===x)return {x,db:s.db[i],sample:true};
+ const db=s.db[i]+(s.db[j]-s.db[i])*(x-a[i])/(a[j]-a[i]);
+ return {x,db,sample:false}
+}
 function ticks(lo,hi,n=5){
  const nominal=(hi-lo)/n,mag=10**Math.floor(Math.log10(nominal||1));
  const step=([1,2,2.5,5,10].find(v=>mag*v>=nominal)||10)*mag;
@@ -57,11 +64,11 @@ function reflection(r){
  const t=r.tdr,n=r.n;
  $('tdrScope').textContent=routeLabel();
  $('reflection').dataset.row=r.id;
- $('tdrDetails').hidden=!t&&!n.points;
- $('locator').hidden=!t||!n.points;
+ $('tdrDetails').hidden=!t&&!n.points&&!r.series;
+ $('locator').hidden=!t?.boardOhm||!n.points||!n.delayPs;
  $('traceMini').parentElement.classList.toggle('read',r.reverse);
  $('tdr').replaceChildren();$('tdrLegend').replaceChildren();$('probeLabel').replaceChildren();
- $('tdrTitle').textContent=t?.linkOhm?'全链路 TDR 阻抗':'PCB 反射响应';
+ $('tdrTitle').textContent=t?.linkOhm?'全链路 TDR 阻抗':t?'仅 PCB · TDR 阻抗':'TDR 阻抗';
  $('traceMethod').textContent='仅 PCB 从发送焊球起算。全链路从芯片面起算。Z(t) = Zref × (1 + ρ) / (1 − ρ)。';
  $('tdrNote').textContent='';
  if($('tdrDetails').open)section();
@@ -94,7 +101,8 @@ function reflection(r){
  });
  $('tdrLegend').innerHTML=(t.linkOhm?'<span><i style="background:#006fa7"></i>全链路</span>':'')+
   (t.boardOhm?'<span><i class="dashedKey"></i>仅 PCB</span>':'')+
-  (showZones?'<span class="icKey">IC 封装</span><span class="icKey pcbKey">PCB（全链路估算）</span>':'');
+  (showZones?'<span class="icKey">IC 封装</span><span class="icKey pcbKey">PCB（全链路估算）</span>':
+   t.linkOhm?'<span>封装边界未定位</span>':'<span>全链路未提供</span>');
  $('tdrNote').textContent=(locate?`板级距离 d ≈ L × t / (2τ)，L 含有效孔段。τ = ${f(n.delayPs,2)} ps。mm / 0.0254 = mil。蓝段前后各 1 mm，阶跃分辨尺度约 ${f(routeLength(n).speed*t.stepPs)} mm。`:'板级距离映射条件不足。')+
   (zones?` 全链路首返估算分界为 ${zones.map(z=>`${z.device} ${f(z.lo)}–${f(z.hi)} ps`).join('、')}，两段之间为 PCB。`:'未提供完整的封装参考。')+
   ' 入射前可有带限前响应，首返后可能出现多次反射，两端留白没有唯一物理位置。';
@@ -106,24 +114,27 @@ function transmission(r){
  $('portLabels').textContent=s?.ports||'端口未提供';
  $('freqRead').textContent=s?'':'未提供 S21';
  $('freqNote').textContent=r.c.settings+'　·　'+r.c.evidence;
- const rise=r.c.rise20to80Ps,edge=rise?{ghz:1000*Math.sqrt(Math.LN2)*1.6832424671458286/(2*Math.PI*rise)}:null;
- $('edgeCalc').textContent=edge?`${f(rise,3)} ps → ${f(edge.ghz,3)} GHz`:'未提供 20%–80% 上升时间';
- $('riseRef').textContent=r.c.edgeSource||'不绘制带宽阴影。';
- $('bandKey').textContent='发送端上升沿';
+ const rise=r.passive?null:r.c.rise20to80Ps,edge=rise?{ghz:1000*Math.sqrt(Math.LN2)*1.6832424671458286/(2*Math.PI*rise)}:null;
+ $('edgeCalc').textContent=edge?`${f(rise,3)} ps → ${f(edge.ghz,3)} GHz`:r.passive?'仅无源响应':'未提供 20%–80% 上升时间';
+ $('riseRef').textContent=edge?r.c.edgeSource:'无发送边沿依据，不绘制带宽阴影。';
+ $('bandKey').textContent='发送端上升沿';$('bandKey').parentElement.hidden=!edge||!s;
  if($('channelDetails').open)comparison();
  $('freq').hidden=!s;
  if(!s){$('freq').onpointermove=$('freq').onpointerdown=$('freq').onpointerleave=null;return}
  const axis=s.ghz,min=axis[0],max=last(axis),ny=M.rateMTs/2000;
  const base=s.markerGhz??(['DQ','DM','DBI','ECC','DQS'].includes(r.kind)?ny:NaN);
- const marks=[1,3,5].map(k=>k*base).filter(x=>x>=min&&x<=max);
- const idx=marks.length?nearest(axis,marks[0]):s.db.indexOf(s.db.reduce((a,b)=>Math.min(a,b)));
- $('freqRead').innerHTML=`<span><b>${f(s.db[idx],3)} dB</b>${f(axis[idx],3)} GHz　·　插损 ${f(-s.db[idx],3)} dB</span>`;
+ const marks=[1,3,5].map(k=>k*base).filter(x=>x>=min&&x<=max).map(x=>markerAt(s,x));
+ const point=marks.find(p=>p.x===base)||markerAt(s,axis[s.db.indexOf(s.db.reduce((a,b)=>Math.min(a,b)))]);
+ const label=s.linkLabel||'带载传输';
+ $('freqRead').innerHTML=`<span><b>${f(point.db,3)} dB</b>${f(point.x,3)} GHz　·　插损 ${f(-point.db,3)} dB</span><span>${point.x===base?(point.sample?'原始采样':'按 dB 线性插值'):'频带最小值'}</span>`;
  const lines=[{q:s.db,color:blue,w:2.6}];
  if(s.linkDb)lines.push({q:s.linkDb,color:green,w:2,dash:'5 4'});
- plot('freq',{title:'传输 S21',min,max,axis,...decibels,lines,unit:'dB',x:ticks(min,max),xTitle:'频率 / GHz',marks:marks.map(x=>[x,f(x,3)]),edge:edge&&edge.ghz>min?edge:null,
-  hover:x=>{const i=nearest(axis,x);return [axis[i],s.db[i],`<b>${f(axis[i],6)} GHz</b><br>PCB　${f(s.db[i],3)} dB`+(s.linkDb?`<br>带载传输　${f(s.linkDb[i],3)} dB`:'')]}}
+ plot('freq',{title:'传输 S21',min,max,axis,...decibels,lines,unit:'dB',x:ticks(min,max),xTitle:'频率 / GHz',marks:marks.map(p=>[p.x,f(p.x,3)]),edge:edge&&edge.ghz>min?edge:null,
+  custom:({X,Y})=>marks.map(p=>`<circle class="freqMark" cx="${X(p.x)}" cy="${Y(p.db)}" r="4" stroke="white" stroke-width="1.5" fill="${blue}"/>`).join(''),
+  hover:x=>{const i=nearest(axis,x);return [axis[i],s.db[i],`<b>${f(axis[i],6)} GHz · 原始采样</b><br>PCB　${f(s.db[i],3)} dB`+(s.linkDb?`<br>${label}　${f(s.linkDb[i],3)} dB`:'')]}}
  );
- $('freqLegend').innerHTML='<span><i style="background:#006fa7"></i>PCB</span>'+(s.linkDb?'<span><i class="dashedKey"></i>带载传输</span>':'')+marks.map(x=>{const i=nearest(axis,x);return `<span>${f(axis[i],3)} GHz　${f(s.db[i],3)} dB</span>`}).join('');
+ $('freqLegend').innerHTML='<span><i style="background:#006fa7"></i>PCB</span>'+(s.linkDb?`<span><i class="dashedKey"></i>${label}</span>`:'<span>带载传输未提供</span>')+
+  marks.filter(p=>p!==point).map(p=>`<span>${f(p.x,3)} GHz　${f(p.db,3)} dB${p.sample?'':'（插值）'}</span>`).join('');
  if(edge&&edge.ghz>max)$('riseRef').textContent+='　估算频带超过扫频上限。'
 }
 function comparison(){
@@ -142,10 +153,10 @@ for(const {series:s} of singles){
  for(const y of s.y){extent.min=Math.min(extent.min,y);extent.max=Math.max(extent.max,y)}
  seriesAxes.set(key,extent)
 }
-function channels(){
+function drawSeries(){
  if(!queue.length)return;
  const s=current().series;
- if(s){
+ if(s&&(M.profile!=='DDR'||$('tdrDetails').open)){
   const {min,max}=seriesAxes.get(JSON.stringify([s.title,s.yUnit]));
   const pad=(max-min)*.07||1,axis=s.x;
   plot('signalPlot',{title:s.title,min:axis[0],max:last(axis),axis,xTitle:s.title+' · '+s.xUnit,unit:s.yUnit,
@@ -153,9 +164,12 @@ function channels(){
    hover:x=>{const i=nearest(axis,x);return [axis[i],s.y[i],axis[i]+' '+s.xUnit+'<br>'+s.y[i]+' '+s.yUnit]}
   })
  }
- reflection(current());transmission(current())
 }
-$('tdrDetails').ontoggle=()=>{if(queue.length&&$('tdrDetails').open)section()};
+function channels(){
+ if(!queue.length)return;
+ reflection(current());transmission(current());drawSeries()
+}
+$('tdrDetails').ontoggle=()=>{if(queue.length&&$('tdrDetails').open){section();drawSeries()}};
 $('channelDetails').ontoggle=()=>{if(queue.length&&$('channelDetails').open)comparison()};
 $('export').onclick=()=>{
  const r=current(),t=r.tdr,s=r.s21;

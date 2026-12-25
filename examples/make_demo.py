@@ -93,6 +93,8 @@ def demo():
                                  reference="待确认", source="示例，无正式限值")]
         key = mode+"-"+pair if pair else rid
         r["eye"] = eye(key, seed, p["kind"], win, mv)
+        if ca:
+            d["eyes"][key].update(decisionMv=[520, 680], decisionSource="演示双门限")
         if p["kind"] != "DQ":
             return r
         tau = p["delayPs"]
@@ -106,6 +108,8 @@ def demo():
         db = [round(-.45*x-1.8*pulse(x, 5+seed % 3, .6)-.15*math.sin(x*seed*.14)**2, 3) for x in ghz]
         r["s21"] = dict(ghz=ghz, db=db, ports="示例 40 Ω → 40 Ω",
                         linkDb=[round(v-.12*x, 3) for x, v in zip(ghz, db)])
+        r["series"] = dict(title="反射 Sii", xUnit="GHz", yUnit="dB", x=ghz,
+                           y=[round(-18+4*math.sin(x+seed), 3) for x in ghz])
         return r
 
     for i in range(4):
@@ -129,8 +133,11 @@ def demo():
                 k = path(side, g, kind, kind+"_"+leg, 60+i*4+(leg=="N")+2*(kind=="CK"), chip)
                 for mode in modes:
                     observe(k, mode, 52+i+9*(mode=="Read"), g+"-"+kind)
-        for j, (kind, name) in enumerate((("ADDR", "A0"), ("CMD", "ACT_N"), ("AUX", "RESET_N"))):
-            observe(path(side, g, kind, name, 84+j, chip), "Static" if kind=="AUX" else "CA", 90+i*3+j)
+        for j, (kind, name) in enumerate((("ADDR", "A3" if i%2 == 0 else "A13"), ("CMD", "ACT_N"), ("AUX", "RESET_N"))):
+            k = path(side, g, kind, name, 84+j, chip)
+            if name == "A13":
+                d["paths"][k]["a"] = "TX.BA38"
+            observe(k, "Static" if kind=="AUX" else "CA", 90+i*3+j)
     return d
 
 
