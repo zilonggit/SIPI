@@ -1,6 +1,6 @@
 # 共享架构与数据接入
 
-**SIPI v2.2 · 数据格式 schema 1**　[离线演示](../examples/DDR-demo.html) · [最小输入](../templates/report.json) · [完整数据生成示例](../examples/make_demo.py)
+**SIPI v2.2.1 · 数据格式 schema 1**　[离线演示](../examples/DDR-demo.html) · [最小输入](../templates/report.json) · [完整数据生成示例](../examples/make_demo.py)
 
 新项目只需编写从求解器导出文件到 `report.json` 的转换程序。网页统一使用本仓库的模板和生成器。这样更换板卡、层数、通道数和速率时，不必复制一份网页再逐处改数字。
 
@@ -66,7 +66,7 @@ python audit.py private/report.json --plan private/coverage.json --html build/re
 
 ### 眼图与曲线
 
-v2.2 兼容 schema 1。接入 DDR 工程时先核对这些字段，再跑[验收](acceptance.md)。
+v2.2.1 兼容 schema 1。接入 DDR 工程时先核对这些字段，再跑[验收](acceptance.md)。
 
 | 字段 | 使用约定 |
 |---|---|

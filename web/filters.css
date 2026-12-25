@@ -56,7 +56,7 @@ button:disabled,input:disabled{cursor:default;opacity:.5}
 #summaryTable .edgePins .dqPrefix{pointer-events:none}
 #summaryTable .limits{white-space:nowrap}
 @media(max-width:1310px){#summaryTable .dqPrefix{display:none}#summaryTable .pairPins .edgePins button{padding-inline:2px}}
-@media(max-width:460px){#summaryTable .pairPins .edgePins button{padding-inline:1px;font-size:10px}#summaryTable td.limits::before{content:"左 / 右"!important}}
+@media(max-width:460px){#summaryTable .pairPins .edgePins button{padding-inline:1px;font-size:10px}}
 #summaryTable .edgePins button{margin:0;padding:1px 3px;font-size:12px}
 #summaryTable .limits{font-size:12px}
 #summaryTable td.chip{white-space:nowrap}
@@ -161,15 +161,6 @@ button:disabled,input:disabled{cursor:default;opacity:.5}
 }
 @media(max-width:1010px){
  #summaryTable{max-height:450px}
- #summaryTable tr{grid-template-columns:1fr 0.08fr 0.4fr 0.6fr;grid-template-areas:"direction direction chip chip" "results results refs refs" "win win winref winref" "ratio ratio ratioref ratioref" "volt volt voltref voltref" "limits limits limits layer" "weak weak pin pin"}
- #summaryTable .layer{grid-area:layer}
- #summaryTable td,#summaryTable .result{padding:6px 9px}
- #summaryTable .sel td.direction,#summaryTable .sel td.chip{background:#0a605b}
- #summaryTable tr:not(.sel):hover td.direction,#summaryTable tr:not(.sel):hover td.chip{background:var(--navy)}
- #summaryTable td.limits{gap:10px}
- #summaryTable td.layer{border-left:1px solid var(--rule)}
- #summaryTable .edgePins{max-width:42px}
- #summaryTable tr.sel{box-shadow:0 0 0 1px #0a605b inset}
  #routeStats{display:none}
 }
 @media(max-width:925px){

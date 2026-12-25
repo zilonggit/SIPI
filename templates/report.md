@@ -1,6 +1,6 @@
 # DDR 仿真报告 · [板卡与版本]
 
-离线主报告 `report.html`　·　[工况](cases.csv)　·　[逐项结果](results.csv)　·　模板 v2.2
+离线主报告 `report.html`　·　[工况](cases.csv)　·　[逐项结果](results.csv)　·　模板 v2.2.1
 
 **总判定　[PASS / FAIL / OPEN]**　　**目标速率　[ ] MT/s**　　**评审日期　[ ]**
 

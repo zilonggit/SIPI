@@ -4,6 +4,17 @@ const facetValues=(r,k)=>k==='layer'?layerList(r):[r[k]];
 const facets=Object.fromEntries(Object.entries({side:'侧别',m:'方向',g:'组别',layer:'走线层',device:'颗粒',case:'工况'}).map(([k,title])=>[k,{title,values:choices(k),label:v=>k==='side'?v+' 侧':k==='m'?zh(v):v}]));
 const filter={level:'bit',scope:'top',rank:'time',sets:{},text:'',low:false};
 let matched=[],queue=[],position=-1,menuField='',draft=null;
+// Freeze the identity of this row when the rest of the measurements scroll.
+function fitRowHeaders(){
+ const t=$('summaryTable'),head=t.querySelector('thead tr');
+ if(!head)return;
+ const [direction,signal]=head.cells;
+ const w=direction.getBoundingClientRect().width;
+ const freeze=t.scrollWidth>t.clientWidth+1&&w+signal.offsetWidth<=t.clientWidth*.66;
+ t.classList.toggle('freezeIdentity',freeze);
+ t.style.setProperty('--directionWidth',w+'px')
+}
+const rowWidths=new ResizeObserver(fitRowHeaders);
 const viewRows=()=>(filter.level==='group'?groups:singles).filter(r=>r.kind===state.kind);
 function matches(r,skip=''){
  for(const [k,set] of Object.entries(filter.sets))if(k!==skip&&!facetValues(r,k).some(v=>set.has(v)))return false;
@@ -105,6 +116,11 @@ function applyFilter(keep=false){
  t.innerHTML=queue.length?tbl(heads,values):'<div class="emptyState">没有符合条件的有效结果。<button class="outline" id="clearEmpty">重置筛选</button></div>';
  if(!queue.length)$('clearEmpty').onclick=resetFilter;
  t.scrollTop=t.scrollLeft=0;
+ rowWidths.disconnect();
+ if(queue.length){
+  fitRowHeaders();
+  for(const el of [t,...Array.from(t.querySelector('thead tr').cells).slice(0,2)])rowWidths.observe(el)
+ }
  const dual=matched.filter(q=>D.eyes[q.eye]?.decisionMv&&Number.isFinite(q.marginMv));
  $('summaryNote').textContent=dq&&M.screen?`匹配项中 ${matched.filter(lowRow).length} 项偏低 · 工程初筛`:dual.length?`双门限裕量 ≤ 0 共 ${dual.filter(q=>q.marginMv<=0).length} / ${dual.length} 项 · 按工况计`:'同类统计只作对照';
  for(const id of ['refLine','eyes','route','reflection','channel'])$(id).hidden=!queue.length;

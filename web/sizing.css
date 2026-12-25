@@ -1,6 +1,29 @@
 /* Scale desktop typography with the report width. Keep table coordinates in CSS pixels. */
 #tableZoom{line-height:1.25;min-width:43px;font-variant-numeric:tabular-nums}
 #tableZoom[aria-pressed=true]{background:#e3f6f2;border-color:#7ac2b8;color:#006d64}
+/* One record per row at every width. Only the table scrolls horizontally. */
+#summaryTable{isolation:isolate;overscroll-behavior-x:contain}
+#summaryTable :is(th,td){white-space:nowrap}
+#summaryTable.freezeIdentity :is(th,td):is(.direction,.weak){position:sticky;left:0}
+#summaryTable.freezeIdentity :is(th,td).weak{left:var(--directionWidth);border-right:1px solid var(--rule)}
+#summaryTable.freezeIdentity th{z-index:3}
+#summaryTable.freezeIdentity th:is(.direction,.weak){z-index:4}
+#summaryTable.freezeIdentity td:is(.direction,.weak){z-index:2}
+#summaryTable.freezeIdentity tr:not(.sel):not(:hover) td:is(.direction,.weak){background:white}
+@media(max-width:1010px){
+ #summaryTable :is(th,td),body.otherBus #summaryTable :is(th,td){font-size:13.5px;padding:6px 8px}
+ #summaryTable td.refCell{font-size:13px}
+ #summaryTable .metric{font-size:15px}
+ #summaryTable .sel td,.otherBus #summaryTable tr.sel td{background:#bfe6e1}
+ #summaryTable tr.sel td.refCell{background:#b4ded6}
+ #summaryTable tr.sel td.direction{color:#075a54}
+ body.pinned #summaryTable{max-height:clamp(173px,25dvh,246px)}
+ body.pinned #summaryTable :is(td,th){padding-block:5px}
+}
+@media(max-width:550px){
+ body.pinned #summaryTable :is(td,th){padding:4px 6px}
+ body.pinned #summaryTable{max-height:clamp(162px,23dvh,218px)}
+}
 @media(min-width:1011px){
  :root{
   --paper:min(96%,3040px);

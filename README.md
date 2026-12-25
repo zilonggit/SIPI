@@ -1,8 +1,8 @@
 # SIPI · DDR 仿真与报告规范
 
-**v2.2　|　板级评审　|　中文离线网页**
+**v2.2.1　|　板级评审　|　中文离线网页**
 
-01 的固定表格随屏幕放大，可点「A＋」加大字号。04 可单独全屏。项目清单支持逐工况复核板级和全链路 TDR 的数量，详见[交付验收](docs/acceptance.md)。
+01 每条记录占一行，窄窗口可横向滚动查看各列。固定表格随屏幕放大，可点「A＋」加大字号。04 可单独全屏。项目清单支持逐工况复核板级和全链路 TDR 的数量，详见[交付验收](docs/acceptance.md)。
 
 [DDR 仿真规范](docs/ddr-simulation.md)　·　[报告规范](docs/report.md)　·　[共享架构与数据格式](docs/architecture.md)　·　[验收清单](docs/acceptance.md)
 

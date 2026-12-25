@@ -80,10 +80,7 @@ td.result{font-weight:600}
 .linkHint{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
 #showRoute{color:#006b62;font-weight:650;white-space:nowrap}
 #showRoute:hover{text-decoration:underline;text-underline-offset:3px}
-@media(max-width:1010px){
- #summaryTable tbody tr.sel{border-color:var(--accent)}
- #summaryTable tr.sel td.direction,#summaryTable tr.sel td.chip{background:#0a605b}
-}
+
 #allGroups .metric,#bitTable .metric{font-size:14px}
 #bitTable td,#bitTable th,#compare td,#compare th,#allGroups td,#allGroups th{padding:8px 9px}
 #allGroups tbody tr:nth-child(2n+1) td{border-bottom-style:dashed}
@@ -108,44 +105,5 @@ td.result{font-weight:600}
  #summaryTable td.refCell,#summaryTable .pinTap{font-size:12px}
  #summaryTable .metric{font-size:14px;gap:4px}
  #summaryTable .metric small{padding:2px 4px}
-}
-@media(max-width:1010px){
- #summaryTable table,#summaryTable tbody{display:block}
- #summaryTable thead{display:none}
- #summaryTable tbody{display:grid;grid-template-columns:1fr 1fr;gap:12px}
- #summaryTable tr{display:grid;grid-template-columns:1.08fr 1fr;grid-template-areas:"direction chip" "results refs" "win winref" "ratio ratioref" "volt voltref" "limits limits" "weak pin";border:1px solid var(--rule);border-radius:8px;overflow:hidden}
- #summaryTable td{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;gap:4px;font-size:13px;border:0;border-bottom:1px solid var(--rule)}
- #summaryTable .direction{grid-area:direction}
- #summaryTable .chip{grid-area:chip;justify-content:flex-end}
- #summaryTable .direction,#summaryTable .chip{background:var(--navy);color:white;border:0}
- #summaryTable .chip .rowlink{color:#95e5de}
- #summaryTable .chip .rowlink:hover{background:#214659}
- #summaryTable .chip::before{color:#b8d1e1}
- #summaryTable td:not(.refCell):not(.direction)::before{content:attr(data-col);font-weight:400;font-size:11.5px;color:var(--muted)}
- #summaryTable td.chip:not(.refCell):not(.direction)::before{color:#c4d8e3}
- #summaryTable tr::before,#summaryTable tr::after{font-size:11.5px;line-height:1.8;font-weight:600;padding:2px 10px;border-bottom:1px solid var(--rule)}
- #summaryTable tr::before{grid-area:results;content:"仿真值";background:var(--wash);color:var(--muted)}
- #summaryTable tr::after{grid-area:refs;content:"参考范围";text-align:center;background:#e2f2ef;color:#245c56}
- #summaryTable .result.win{grid-area:win}
- #summaryTable .refCell.win{grid-area:winref}
- #summaryTable .result.ratio{grid-area:ratio}
- #summaryTable .refCell.ratio{grid-area:ratioref}
- #summaryTable .result.volt{grid-area:volt}
- #summaryTable .refCell.volt{grid-area:voltref}
- #summaryTable td.refCell{justify-content:center;background:#f0f9f6}
- #summaryTable .metric{font-size:15px}
- #summaryTable .limits{grid-area:limits}
- #summaryTable .weak{grid-area:weak}
- #summaryTable .pin{grid-area:pin}
- #summaryTable .weak,#summaryTable .pin{border:none}
- #summaryTable .pin{border-left:1px solid var(--rule)}
-}
-@media(max-width:760px){#summaryTable tbody{grid-template-columns:1fr;gap:10px}}
-@media(max-width:390px){
- #summaryTable td,#summaryTable .result{font-size:12px;padding:6px;gap:3px}
- #summaryTable td:not(.refCell):not(.direction)::before{font-size:10.5px}
- #summaryTable td.refCell{font-size:12px}
- #summaryTable .metric{font-size:14px;gap:3px}
- #summaryTable .metric small{padding:1px 3px;font-size:10px}
 }
 @media(max-width:680px){#sceneLabel b{font-size:11.5px;max-width:190px}#sceneLabel small{display:block;font-size:9.5px}.srole{display:none}#eyeTop .right{justify-content:space-between;width:100%}}

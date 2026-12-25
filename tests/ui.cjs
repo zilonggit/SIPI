@@ -180,11 +180,22 @@ async function main(){
    assert(original>=18);assert((await $('#summaryTable').boundingBox()).width>1700);
    await click('#tableZoom');assert(await font()>original);assert.equal(await id(),sel);
    await click('#tableZoom');assert.equal(await font(),original);
-   for(const width of [1440,1100,768,390,320]){
+   for(const width of [1440,1100,1010,768,390,320]){
     await page.setViewportSize({width,height:850});await page.waitForTimeout(110);
     const metrics=await page.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,document.getElementById('reviewPane').clientHeight]);
     assert(metrics[0]===0&&metrics[1]>140,JSON.stringify([width,metrics]))
+    const oneLine=await $('#summaryTable').evaluate(t=>{
+     const head=t.querySelector('thead'),rs=[...t.querySelectorAll('tbody tr')];
+     if(!head.offsetHeight||rs.length!==4||!rs.every(r=>getComputedStyle(r).display==='table-row'&&
+       [...r.cells].every(c=>Math.abs(c.getBoundingClientRect().top-r.getBoundingClientRect().top)<1&&getComputedStyle(c).whiteSpace==='nowrap')))return false;
+     const left=()=>[...rs[0].cells].slice(0,2).map(c=>c.getBoundingClientRect().left);
+     const a=left();t.scrollLeft=t.scrollWidth;
+     const fixed=left().every((x,i)=>Math.abs(x-a[i])<1);
+     t.scrollLeft=0;return fixed
+    });
+    assert(oneLine,'表头、逐行显示或横向固定列不正确 '+width)
    }
+   await $('#summaryTable').focus();await key('ArrowDown');await sync();
   }
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   console.log('OK · offline, no browser errors',data)

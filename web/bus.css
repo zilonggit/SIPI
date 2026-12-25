@@ -52,11 +52,6 @@
  #busBody{grid-template-columns:1fr;gap:12px}
  #busSearch{margin-left:0;flex:1 1 140px}
  #busFilters select{flex:1 0 93px}
- .otherBus #summaryTable :is(table,thead,tbody,tr,th,td){display:revert!important;min-width:0;width:auto;white-space:nowrap}
- .otherBus #summaryTable table{width:100%}
- .otherBus #summaryTable tr{box-shadow:none!important}
- .otherBus #summaryTable tr::before,.otherBus #summaryTable tr::after,.otherBus #summaryTable td::before{display:none!important}
- .otherBus #summaryTable td:is(.direction,.chip){background:#fff;color:var(--navy)}
  .otherBus #summaryTable td.chip .rowlink{color:#065f96}
  .otherBus #summaryTable tr.sel td{background:#cbeae6}
  .otherBus #summaryTable tr:not(.sel):hover td:is(.direction,.chip){background:#f0f6fa}
