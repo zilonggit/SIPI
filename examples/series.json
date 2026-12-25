@@ -1,0 +1,124 @@
+{
+  "schema": 1,
+  "meta": {
+    "profile": "通用",
+    "title": "通路曲线 · 共享模板演示",
+    "revision": "DEMO · R1",
+    "mode": "demo",
+    "tool": "合成数据",
+    "notice": "示例演示共用控件和统一纵轴"
+  },
+  "cases": {
+    "SCAN": {
+      "direction": "扫描",
+      "settings": "演示工况",
+      "evidence": "DEMO-SCAN"
+    }
+  },
+  "paths": {
+    "P1": {
+      "kind": "测点",
+      "signal": "位置 1",
+      "side": "A",
+      "group": "示例组",
+      "a": "源",
+      "b": "测点 1"
+    },
+    "P2": {
+      "kind": "测点",
+      "signal": "位置 2",
+      "side": "B",
+      "group": "示例组",
+      "a": "源",
+      "b": "测点 2"
+    }
+  },
+  "rows": [
+    {
+      "id": "SCAN-1",
+      "path": "P1",
+      "case": "SCAN",
+      "metrics": [
+        {
+          "label": "峰值",
+          "unit": "mV",
+          "value": 25,
+          "reference": "待确认",
+          "source": "合成示例"
+        }
+      ],
+      "series": {
+        "title": "测点电压",
+        "xUnit": "ns",
+        "yUnit": "mV",
+        "x": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "y": [
+          10,
+          25,
+          8,
+          12,
+          9,
+          11,
+          10,
+          10
+        ]
+      }
+    },
+    {
+      "id": "SCAN-2",
+      "path": "P2",
+      "case": "SCAN",
+      "metrics": [
+        {
+          "label": "峰值",
+          "unit": "mV",
+          "value": 38,
+          "reference": "待确认",
+          "source": "合成示例"
+        }
+      ],
+      "series": {
+        "title": "测点电压",
+        "xUnit": "ns",
+        "yUnit": "mV",
+        "x": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "y": [
+          12,
+          38,
+          6,
+          22,
+          9,
+          16,
+          12,
+          12
+        ]
+      }
+    }
+  ],
+  "review": [
+    {
+      "item": "合成曲线",
+      "status": "OPEN",
+      "source": "DEMO",
+      "action": "请替换为项目数据"
+    }
+  ]
+}

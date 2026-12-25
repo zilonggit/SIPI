@@ -1,0 +1,132 @@
+const assert=require('node:assert/strict');
+const {pathToFileURL}=require('node:url');
+const {chromium}=require('playwright');
+
+async function main(){
+ const browser=await chromium.launch({
+  headless:true,
+  executablePath:process.env.CHROME_PATH||undefined,
+  args:['--disable-background-networking','--disable-component-update','--disable-sync','--host-resolver-rules=MAP * ~NOTFOUND']
+ });
+ try{
+  const ctx=await browser.newContext({offline:true,viewport:{width:1440,height:940}});
+  const page=await ctx.newPage(),errors=[],external=[];
+  page.setDefaultTimeout(5000);
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,120))});
+  page.on('request',r=>{if(!/^(file|blob|data):/.test(r.url()))external.push(r.url())});
+  const $=s=>page.locator(s),click=s=>$(s).click(),key=k=>page.keyboard.press(k);
+  const jump=id=>page.evaluate(k=>document.getElementById(k).scrollIntoView({block:'start'}),id);
+  const id=()=>$('#eyes').getAttribute('data-row');
+  const eye=()=>$('#eyeSurface img').getAttribute('data-eye');
+  const select=kind=>click('[data-bus="'+kind+'"]');
+  const rows=$('#summaryTable tbody tr');
+  const sync=async()=>{
+   assert.equal(await $('#summaryTable tr.sel').count(),1);
+   for(const k of ['route','reflection','channel'])assert.equal(await $('#'+k).getAttribute('data-row'),await id());
+   assert.equal(await $('#reviewPane').evaluate(p=>/NaN|undefined|Infinity/.test(p.textContent)),false)
+  };
+  await page.goto(pathToFileURL(process.argv[2]||'build/demo.html').href);
+  const data=await page.evaluate(()=>{const d=JSON.parse(document.getElementById('raw').textContent);
+   return {count:d.rows.length,eyes:Object.keys(d.eyes||{}).length,groups:d.groups?.filter(q=>q.eye).length||0,first:d.rows[0].id}
+  });
+  assert.deepEqual(errors,[]);
+  if(process.argv.includes('--series')){
+   assert.equal(await rows.count(),2);
+   assert(await $('#signalPlot svg').isVisible());
+   assert(await $('#metricList').isVisible());
+   for(const k of ['route','reflection','channel'])assert(await $('#'+k).isHidden());
+   const old=await $('#signalPlot svg').innerHTML();
+   await $('#summaryTable').focus();await key('ArrowDown');
+   assert.notEqual(await $('#signalPlot svg').innerHTML(),old);
+   assert((await $('#metricList').innerText()).includes('38 mV'));
+  }else if(process.argv.includes('--starter')){
+   assert.equal(await rows.count(),1);
+   assert(await $('#deck').isHidden());
+   assert(await $('#noRoute').isVisible());
+   assert((await $('#verdict').innerText()).includes('OPEN'));
+  }else if(process.argv.includes('--walk')){
+   const seen=new Set();let count=0;
+   for(const kind of await $('#signalKinds button').evaluateAll(nodes=>nodes.map(x=>x.dataset.bus))){
+    await select(kind);
+    if(kind==='DQ')await click('[data-scope=all]');
+    const result=await page.evaluate(async()=>{
+     const get=k=>document.getElementById(k),ids=[];
+     for(const row of get('summaryTable').querySelectorAll('tbody tr')){
+      row.click();
+      const current=get('eyes').dataset.row,im=get('eyeSurface')?.querySelector('img');
+      if(im){await im.decode();ids.push(im.dataset.eye)}
+      if(!['route','reflection','channel'].every(k=>get(k).dataset.row===current))throw Error(current);
+     }
+     return ids
+    });
+    count+=await rows.count();result.forEach(x=>seen.add(x));console.log(kind,await rows.count())
+   }
+   assert.equal(count,data.count);assert.equal(seen.size+data.groups,data.eyes)
+  }else{
+   assert.equal(await rows.count(),4);
+   const top=await rows.allInnerTexts();
+   assert.equal(top.filter(s=>s.includes('侧写')).length,2);
+   assert.equal(top.filter(s=>s.includes('侧读')).length,2);
+   const first=await id(),firstEye=await eye();
+   const axis=()=>page.evaluate(()=>['tdr','freq'].map(id=>Array.from(document.getElementById(id).querySelectorAll('text[text-anchor=end]')).filter(t=>+t.getAttribute('x')<36).map(t=>t.textContent)));
+   const limits=await axis();
+   await $('#summaryTable').focus();await key('ArrowDown');await sync();
+   assert.notEqual(await id(),first);assert.notEqual(await eye(),firstEye);
+   assert.deepEqual(await axis(),limits);
+   await key('ArrowUp');assert.equal(await id(),first);
+   await click('[data-scope=all]');assert.equal(await rows.count(),64);
+   await click('[data-field=side]');await click('[data-only=A]');
+   assert.equal(await rows.count(),32);
+   await click('[data-field=m]');await click('[data-only=Read]');assert.equal(await rows.count(),16);
+   await click('[data-field=layer]');await click('[data-only=L3]');assert.equal(await rows.count(),8);
+   await $('#findPath').fill('NoSuchBall');assert.equal(await rows.count(),0);assert(await $('#eyes').isHidden());
+   await click('#clearEmpty');await click('[data-level=group]');
+   const overlay=await eye();await click('#dqStrip button:nth-child(2)');const a=await eye();
+   await click('#dqStrip button:nth-child(3)');assert.notEqual(a,await eye());
+   await click('#dqStrip button:first-child');assert.equal(overlay,await eye());assert.notEqual(a,overlay);
+   await click('#resetFilters');await click('#refBtn');await $('#refMV').fill('275');
+   await click('#refForm button.solid');assert.match(await rows.first().innerText(),/275/);
+   assert.match(await $('#verdict').innerText(),/OPEN/);
+   await click('#refBtn');await click('#resetRef');
+   await jump('eyes');await page.waitForTimeout(100);
+   const rect=await $('#eyeSurface img').boundingBox(),scale=Math.min(rect.width/880,rect.height/386);
+   const point=(x,y)=>page.mouse.click(rect.x+rect.width/2+x*scale,rect.y+rect.height/2+y*scale);
+   await point(-95,32);await point(100,-32);
+   assert.equal(await $('#eyeDelta').getAttribute('data-basis'),'AB');
+   assert(Math.abs(parseFloat(await $('#eyeDX').innerText())-157.3)<2);
+   assert(Math.abs(parseFloat(await $('#eyeDY').innerText())-310.37)<5);
+   await click('#eyeReset');await $('#eyeSurface').focus();
+   await key('Space');await page.waitForTimeout(4250);await key('Space');
+   assert.notEqual(await id(),first);
+   await key('f');assert(await page.evaluate(()=>document.fullscreenElement?.id==='deck'||document.querySelector('#deck.expanded')!==null));await key('f');
+   await jump('route');await click('[data-view=top]');await click('#viaEnds [data-focus="0"]');await click('#home3d');
+   assert.equal(await $('#viaEnds button').count(),2);
+   await jump('reflection');await $('#tdr').focus();await key('Home');await key('ArrowRight');await key('Enter');
+   assert.match(await $('#traceHead').innerText(),/mm .*mil/);assert(await $('#spotTag').isVisible());
+   assert.equal(await $('#tdr .icRegion').count(),2);assert.equal(await $('#tdr .pcbRegion').count(),1);
+   await key('End');assert(await $('#spotTag').isHidden());await key('Escape');
+   await click('#tdrDetails summary');await $('#imp svg').waitFor();
+   await jump('channel');assert.equal(await $('#freq .edgeBand').count(),1);
+   await click('#channelDetails summary');
+   const pending=page.waitForEvent('download');await click('#export');
+   const dl=await pending;assert(dl.suggestedFilename().endsWith('.csv'));
+   const csv=require('node:fs').readFileSync(await dl.path(),'utf8');
+   assert(csv.includes(await id())&&csv.includes('boardOhm')&&csv.includes('linkDb'));
+   for(const k of ['DM','DQS','ADDR','CMD','CK','AUX']){
+    await select(k);await sync();assert.equal(await $('#deck').isVisible(),k!=='AUX');
+    assert.equal(await $('#tdr svg').count(),0);
+   }
+   await select('DQ');await click('#pinBtn');assert(!await $('body').evaluate(n=>n.classList.contains('pinned')));
+   await click('#pinBtn');
+   for(const width of [1440,1100,768,390,320]){
+    await page.setViewportSize({width,height:850});await page.waitForTimeout(110);
+    const metrics=await page.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,document.getElementById('reviewPane').clientHeight]);
+    assert(metrics[0]===0&&metrics[1]>140,JSON.stringify([width,metrics]))
+   }
+  }
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+  console.log('OK · offline, no browser errors',data)
+ }finally{await browser.close()}
+}
+main().catch(err=>{console.error(err);process.exitCode=1});

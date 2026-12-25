@@ -1,0 +1,74 @@
+#signalKinds,#busFilters{display:flex;align-items:center;gap:5px;min-width:0}
+#signalKinds{padding:3px;background:#edf3f7;border-radius:8px;gap:2px;overflow-x:auto;scrollbar-width:thin}
+#signalKinds button{font-weight:600;white-space:nowrap;color:#36546b;padding:5px 10px;border-radius:5px;font-size:13px}
+#signalKinds button:hover{background:#dfebef}
+#signalKinds button.on{background:#096b65;color:white}
+#summary .heading>.right:first-child{flex-wrap:wrap;min-width:0}
+#busFilters{flex-wrap:wrap;gap:8px;margin-bottom:9px}
+#busFilters select,#busSearch{min-width:0;height:34px;border:1px solid #cddce6;border-radius:6px;background:#fff;color:var(--navy);font-size:13px;padding:4px 10px}
+#busSearch{margin-left:auto}
+#busFilters select:focus-visible,#busSearch:focus-visible{outline:2px solid #438780}
+.otherBus #summaryTable th,.otherBus #summaryTable td{text-align:right;white-space:nowrap}
+.otherBus #summaryTable .chip,.otherBus #summaryTable .direction{text-align:left}
+.otherBus #summaryTable th{font-size:12.5px}
+.otherBus #summaryTable td{font-size:13px}
+.otherBus #summaryTable td.chip{min-width:94px}
+.otherBus #summaryTable td.direction{font-weight:650}
+.otherBus #summaryTable tr.sel td.direction{color:#005f54}
+#busBody{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.busFacts{display:flex;flex-wrap:wrap;align-items:center;gap:18px 24px;padding:16px 20px;background:#f2f7fa;border-radius:8px}
+.busFacts small,.busAxis,#busZRead span,#busSRead{display:block;color:var(--muted);font-size:12px}
+.busFacts b{color:#123853;font-size:18px;display:block;margin-top:6px}
+.busAxis{margin-bottom:4px}
+.barRow{display:grid;grid-template-columns:98px 1fr 64px;gap:7px;font-size:12px;color:#465f74;align-items:center;line-height:1.8}
+.barRow>div{height:8px;position:relative;background:#f0f5f8;border-radius:3px}
+.barRow i,.barRow u{display:block;position:absolute;height:100%;border-radius:3px;background:#91b5c9}
+.barRow u{width:1px;background:#55758b;top:-2px;height:12px}
+.barRow b{text-align:right}
+.barRow.active{color:#006c62;font-weight:650}
+.barRow.active i{background:#008477}
+#busNotice{margin:12px 0 0}
+#viaEnds.triple{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#viaEnds.triple .viaMap{padding:6px 3px}
+#viaEnds.triple .viaMap b{font-size:11px;white-space:normal}
+#viaEnds.triple svg{height:auto;max-height:109px}
+#busCurves em{margin-right:12px;color:#00746c;font-size:13px;letter-spacing:1px}
+@media(max-width:1310px){
+ #signalKinds button{padding-inline:7px;font-size:12.5px}
+ #summary .heading>.right:first-child{gap:7px}
+ #matched{font-size:11.5px}
+ .otherBus #summaryTable td,.otherBus #summaryTable th{font-size:12px}
+}
+@media(max-width:1190px){
+ #signalKinds button{padding-inline:5px;font-size:12px}
+ #summary h2{margin-right:0}
+ .otherBus #summaryTable td.chip{min-width:70px}
+}
+@media(min-width:1011px) and (max-width:1160px){
+ #summary .heading #matched{display:none}
+}
+@media(max-width:1010px){
+ #signalKinds{max-width:100%}
+ #busBody{grid-template-columns:1fr;gap:12px}
+ #busSearch{margin-left:0;flex:1 1 140px}
+ #busFilters select{flex:1 0 93px}
+ .otherBus #summaryTable :is(table,thead,tbody,tr,th,td){display:revert!important;min-width:0;width:auto;white-space:nowrap}
+ .otherBus #summaryTable table{width:100%}
+ .otherBus #summaryTable tr{box-shadow:none!important}
+ .otherBus #summaryTable tr::before,.otherBus #summaryTable tr::after,.otherBus #summaryTable td::before{display:none!important}
+ .otherBus #summaryTable td:is(.direction,.chip){background:#fff;color:var(--navy)}
+ .otherBus #summaryTable td.chip .rowlink{color:#065f96}
+ .otherBus #summaryTable tr.sel td{background:#cbeae6}
+ .otherBus #summaryTable tr:not(.sel):hover td:is(.direction,.chip){background:#f0f6fa}
+}
+@media(max-width:760px){
+ #summary .heading #signalKinds{order:3;flex-basis:100%}
+ #summary #matched{order:4}
+ #signalKinds button{padding:5px 8px}
+ .busFacts{padding:12px;gap:12px}
+ .busFacts b{font-size:15px}
+ #busLabel{display:block;width:100%;font-size:11px}
+ .barRow{font-size:11px;grid-template-columns:90px 1fr 44px}
+ #busFilters{gap:5px}
+ #busFilters select,#busSearch{height:30px;font-size:12px;padding:3px}
+}

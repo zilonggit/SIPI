@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "meta": {
+    "profile": "DDR",
+    "title": "DDR 通路评审 · 待填写",
+    "revision": "待确认",
+    "mode": "screen",
+    "rateMTs": 2666,
+    "tool": "待填写工具及版本",
+    "notice": "输入模板，未仿真，速率为示例",
+    "limitations": [
+      "请按项目替换模板数据，并根据应测清单补齐评审记录。"
+    ]
+  },
+  "cases": {
+    "W01": {
+      "direction": "Write",
+      "settings": "待填写驱动、ODT、Vref、训练和环境",
+      "evidence": "待确认"
+    }
+  },
+  "paths": {
+    "P01": {
+      "kind": "DQ",
+      "signal": "DQ0",
+      "side": "A",
+      "group": "A0",
+      "a": "CTRL.A1",
+      "b": "MEM.B1"
+    }
+  },
+  "eyes": {},
+  "rows": [
+    {
+      "id": "W01-DQ0",
+      "path": "P01",
+      "case": "W01",
+      "note": "未仿真，待补齐波形、几何及端口条件。"
+    }
+  ],
+  "review": [
+    {
+      "item": "输入与覆盖",
+      "status": "OPEN",
+      "source": "待核对",
+      "action": "确认版本并补齐所有适用工况和证据"
+    }
+  ]
+}

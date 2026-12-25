@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src 'none'; base-uri 'none'; form-action 'none'">
+<title>SIPI · 离线评审</title>
+<style>/*CSS*/</style>
+</head>
+<body class="pinned">
+<header><div class="bar bound">
+ <a class="brand" href="#start"><svg viewBox="0 0 44 28" width="39" aria-hidden="true"><path d="M1 4 C15 4 18 24 28 24 L43 24 M1 24 C15 24 18 4 28 4 L43 4" fill="none" stroke="#56e2c4" stroke-width="3"/><path d="M1 14H43" stroke="white" stroke-dasharray="2 3"/></svg>SIPI<span>板级评审</span></a>
+ <nav aria-label="仿真类别"><a id="ddrHome" class="active" aria-current="page" href="#start">DDR 仿真</a></nav>
+ <div id="quickSwitch" hidden><a href="#summary" id="backFilter">↑ 01 筛选</a><button id="quickPrev" title="上一项" aria-label="上一项">‹</button><b id="quickLabel"></b><button id="quickNext" title="下一项" aria-label="下一项">›</button></div>
+ <button class="headerBtn" id="sourceButton">数据与方法 ↗</button>
+</div></header>
+<main class="bound" id="start">
+ <div class="hero">
+  <div><div class="super" id="metaLine"></div>
+   <h1 id="projectTitle"></h1><p id="intro"></p></div>
+  <div class="verdict"><b id="verdict"></b><p id="notice"></p></div>
+ </div>
+ <section id="summary" class="panel">
+  <div class="heading">
+   <div class="right"><h2><em>01</em>通路筛选</h2>
+    <div id="signalKinds" role="group" aria-label="信号类型">
+    </div>
+    <div id="level" class="seg" role="group" aria-label="结果粒度"><button data-level="bit">按 DQ</button><button data-level="group">按字节组</button></div>
+    <span class="minor" id="matched" role="status"></span>
+   </div>
+   <div class="right pinTools">
+    <button class="outline" id="refBtn" aria-label="调整参考值"><span>调整</span>参考值</button>
+    <button id="pinBtn" class="outline" aria-pressed="true" aria-label="固定表格" title="取消固定表格">
+     <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h10M7 2.5v5l-3 4v1h12v-1l-3-4v-5M10 12.5v5"/></svg><span>已固定</span>
+    </button>
+   </div>
+  </div>
+  <div id="filters">
+   <div id="scope" class="seg" role="group" aria-label="显示条数"><button data-scope="top" title="按当前指标取读取、写入各最差 2 项">最差 4 项</button><button data-scope="all">全部</button></div>
+   <select id="rank" aria-label="最差项排序依据"><option value="time">窗口最窄优先</option><option value="volt">电压裕量最低优先</option></select>
+   <div id="facets"></div>
+   <label class="lowCheck" title="显示窗口或单边电压低于当前参考下限的记录"><input type="checkbox" id="onlyLow">仅偏低</label>
+   <label class="searchBox"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M12.5 12.5L18 18"/></svg><input type="search" id="findPath" placeholder="搜组、DQ、球位" aria-label="搜组号、颗粒、DQ 或球位" autocomplete="off" spellcheck="false"></label>
+   <button type="button" id="resetFilters">重置</button>
+  </div>
+  <div id="filterMenu" hidden role="dialog" aria-label="筛选列"></div>
+  <div id="summaryTable" class="scrollbox" tabindex="0" aria-label="筛选结果，上下方向键切换行" aria-keyshortcuts="ArrowUp ArrowDown"></div>
+  <div class="refline" id="refLine">
+   <div id="laneShortcuts"><strong id="selectedLabel" aria-live="polite"></strong><div id="dqStrip" role="group" aria-label="当前行的通路"></div></div>
+   <div id="resultNote"><span id="summaryNote"></span><a id="showRoute" href="#route">查看通路 ↓</a></div>
+  </div>
+  <dialog id="setRef" aria-labelledby="refTitle"><div class="dialogTitle"><h2 id="refTitle">参考范围的依据与调整</h2><button id="closeRef" aria-label="关闭参考值">×</button></div><div class="detailsbody">
+   <p id="refTerm"></p><div id="refStats" class="scrollbox"></div><form id="refForm"><label>窗口下限 <input type="number" id="refUI" min="0.01" max="1" step="0.001" required> UI</label><label>单边下限 <input type="number" id="refMV" min="0" step="0.1" required> mV</label><button class="solid">应用</button><button type="button" class="outline" id="resetRef">恢复建议</button></form>
+   <p class="minor">参考值仅在当前页面生效。调整会同步刷新“仅偏低”和各处参考值，不重新求解。同类的中间 50% 只作对照。</p>
+  </div></dialog>
+ </section>
+ <div id="reviewPane" tabindex="0" role="region" aria-label="眼图、三维通路、TDR、S21 与复核记录">
+ <section id="eyes" class="panel">
+  <div class="heading"><h2><em>02</em><span id="eyeTitle">眼图回放</span></h2><span class="minor" id="eyeScope"></span></div>
+  <p class="hint" id="mapFlag" hidden></p><div id="noEye" class="hint" hidden></div>
+  <div id="signalPlot" class="plot" hidden></div><div id="metricList" class="scrollbox" hidden></div>
+  <div id="deck">
+   <div id="eyeTop"><strong id="eyeNow"></strong><span id="eyeLabel"></span></div>
+   <div id="eyeFrames"></div>
+   <div id="eyeDelta" class="eyeDelta">
+    <span id="eyeAction"></span><span id="eyeXY"></span>
+    <span class="dx">ΔX <b id="eyeDX"></b> <small id="eyeUI"></small></span>
+    <span class="dy">ΔY <b id="eyeDY"></b></span>
+    <button id="eyeReset" title="清除游标，恢复橙色交点基准">重置</button>
+   </div>
+  </div>
+  <details id="eyeDetails"><summary>采样条件与明细</summary>
+   <div id="eyeStatus" class="detailsbody"></div><div class="hint">橙色为原始参考，蓝色十字跟随指针。单击选 A，再单击锁定 B−A。Esc 清除。← → 切换，空格播放或暂停，F 全屏。</div>
+   <div id="bitTable" class="scrollbox"></div>
+  </details>
+ </section>
+ <section class="panel" id="route">
+  <div class="heading"><h2><em>03</em>PCB 三维通路</h2><span id="laneNote"></span></div>
+  <p class="hint" id="noRoute" hidden>未提供几何数据</p><div id="sceneGrid" class="sceneGrid">
+   <div id="view3d" class="scene">
+    <canvas id="space" title="拖动旋转，Alt + 滚轮缩放" aria-label="当前通路的三维走线、换层过孔和接地孔，拖动旋转，Alt 加滚轮缩放"></canvas>
+    <div class="hud"><div id="sceneLabel"></div><div class="seg dark" id="orient"><button data-view="iso">三维</button><button data-view="top">俯视</button><button data-view="side">侧视</button></div></div>
+    <div class="toolstrip"><button id="zoomIn" title="放大">＋</button><button id="zoomOut" title="缩小">−</button><button id="home3d" title="恢复三维全景">复位</button><button id="big3d" title="全屏通路">全屏</button></div>
+    <div class="spotTag" id="spotTag" hidden></div>
+    <div class="scenefoot"><span><i class="wire"></i>信号铜 <span id="blueKey" hidden><i class="traceBlue"></i>TDR 估算段 </span><i class="gnd"></i>GND 孔 <i class="stub"></i>残桩</span><span id="scaleText"></span></div>
+   </div>
+   <div class="sideinfo">
+    <div class="sidehead"><b>换层孔与回流地孔</b><small>中心距 · mm</small></div>
+    <div class="ends" id="viaEnds"></div>
+    <div id="viaRead"></div>
+    <div class="minor viaHelp">* 为端口参考地。邻孔距离不代表回流电流分配。</div>
+   </div>
+  </div>
+  <details id="routeDetails"><summary>显示设置、尺寸与层叠 <span id="routeStats" class="minor"></span></summary>
+  <div class="controls"><div class="right">
+   <label><input id="showG" type="checkbox" checked>回流孔</label>
+   <label><input id="planes" type="checkbox" checked>参考面</label>
+   <label><input id="others" type="checkbox">同组走线</label>
+   <label>厚度<select id="zscale"><option value="1">实际 1×</option><option value="2" selected>放大 2×</option><option value="4">放大 4×</option></select></label>
+   </div><span class="minor">拖动旋转 · Alt + 滚轮缩放 · Shift 拖动平移 · 双击复位</span>
+  </div>
+  <div id="dimensions"></div>
+  <div class="detailsbody" id="geometry"></div></details>
+ </section>
+ <section id="reflection" class="panel">
+  <div class="heading"><h2><em>04</em>TDR 阻抗测试</h2><span id="tdrScope"></span></div>
+  <div class="chartgrid mainCharts">
+   <article>
+    <div class="charthead"><b id="tdrTitle">全链路 TDR 阻抗</b><span class="minor" id="probeLabel"></span></div>
+    <div id="tdrRead" class="bigValue"></div>
+    <div id="tdr" class="plot" tabindex="0" role="slider" aria-label="TDR 反射时间，左右键移动，回车锁定，Esc 清除" aria-valuemin="-250" aria-valuemax="1600" aria-valuenow="0" aria-describedby="locHelp"></div>
+    <div class="legend" id="tdrLegend"></div>
+   </article>
+   <article class="locator" id="locator">
+    <div class="charthead"><b>PCB 区段定位</b><button id="goTrace" class="textLink">查看 03 三维图 ↑</button></div>
+    <div class="probePreview">
+     <canvas id="traceMini" aria-label="与 03 同步的 PCB 走线预览，蓝色为估算区段"></canvas>
+     <span id="miniSource"></span><span id="miniDest"></span>
+    </div>
+    <div id="traceText"><strong id="traceHead"></strong><span id="traceRange"></span></div>
+    <div class="probeFoot"><span id="locHelp">移动竖线定位 · 单击锁定</span><button id="clearTrace" class="textLink" disabled>清除</button></div>
+   </article>
+  </div>
+  <details id="tdrDetails"><summary>IC 分区、定位公式与走线截面阻抗</summary>
+   <div class="chartgrid extraChannels">
+    <article><div class="charthead"><b id="impTitle">特征阻抗 Z₀</b><span class="minor">均匀线段 · 二维截面估算</span></div><div id="impRead" class="bigValue"></div><div class="plot" id="imp"></div><div id="impLegend" class="legend"></div><div class="chartnote" id="impNote"></div></article>
+    <article><div class="charthead"><b>反射时间与 PCB 位置</b></div><div class="chartnote" id="traceMethod"></div><div class="chartnote" id="tdrNote"></div></article>
+   </div>
+  </details>
+ </section>
+ <section id="channel" class="panel">
+  <div class="heading"><h2><em>05</em>S21 正向传输</h2><span id="chanTitle"></span></div>
+  <div class="chartgrid mainCharts">
+   <article>
+    <div class="charthead"><b>PCB 传输 S21</b><span class="minor" id="portLabels"></span></div>
+    <div id="freqRead" class="bigValue"></div><div id="freq" class="plot"></div><div class="legend" id="freqLegend"></div>
+   </article>
+   <article class="bandInfo">
+    <div class="charthead"><b>信号带宽估算</b><span class="minor">高斯边沿 · 半功率点</span></div>
+    <div class="bandMath"><span>带宽 B（GHz）≈ 223.04 ÷ tᵣ（ps）</span><strong id="edgeCalc"></strong></div>
+    <p id="riseRef"></p>
+    <div class="bandFoot"><span class="edgeKey" id="bandKey"></span><span>阴影仅表示信号频带，通道本身的 −3 dB 点需单独读取。</span></div>
+   </article>
+  </div>
+  <details id="channelDetails"><summary>端接条件、通路对比与 CSV 导出</summary>
+    <div class="charthead exportHead"><b>通路数据</b><button id="export" class="outline">导出通路 CSV</button></div><div class="chartnote" id="freqNote"></div>
+    <h3 class="subTitle">01 当前列表中的通路对比<span class="minor" id="compareMode"></span></h3><p class="hint">同类参考取同类、同工况可用样本的中间 50%，仅供对照。</p><div id="compare" class="scrollbox"></div></details>
+ </section>
+ <section class="panel" id="records">
+  <div class="heading"><h2><em>06</em>复核记录</h2><span class="minor" id="coverage"></span></div>
+  <div id="reviewSummary"></div>
+  <details><summary>工况、覆盖与证据</summary><div id="caseList" class="detailsbody scrollbox"></div></details>
+  <details><summary>全部结果与判定依据</summary><div id="audit" class="detailsbody scrollbox"></div></details>
+  <details><summary>范围与局限</summary><div id="limitations" class="detailsbody"></div></details>
+  <button id="methodLink" style="margin-top:14px">查看数据与方法 ↗</button>
+ </section>
+ <footer>SIPI　 /　 <span id="reportId"></span>　 ·　 共享模板 v2.0　　<span>本地文件 · 无需联网</span></footer>
+ </div>
+</main>
+<dialog id="method"><div class="dialogTitle"><h2>数据来源与判读方法</h2><button id="close" aria-label="关闭">×</button></div><div class="detailsbody" id="methodBody"></div></dialog>
+<div id="toast" role="status"></div>
+<script id="raw" type="application/json">__DATA__</script>
+<script>/*JS*/</script>
+</body></html>

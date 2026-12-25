@@ -1,0 +1,298 @@
+"""Build a self-contained SIPI review. Python 3.10+, standard library only."""
+import argparse
+import base64
+import json
+import math
+import re
+import struct
+from pathlib import Path
+
+WEB = Path(__file__).resolve().parent / "web"
+SCRIPTS = "core selection menu ruler eyes board locator plot channels runtime".split()
+STYLES = "style filters bus shared".split()
+STATES = ("FAIL", "OPEN", "PASS", "NA")
+
+
+def require(test, where):
+    if not test:
+        raise ValueError(where)
+
+
+def number(v):
+    return type(v) in (int, float) and math.isfinite(v)
+
+
+def positive(v):
+    return number(v) and v > 0
+
+
+def text(v):
+    return isinstance(v, str) and bool(v.strip())
+
+
+def unique(items):
+    result = {}
+    for k, v in items:
+        require(k not in result, f"JSON 重复键 {k}")
+        result[k] = v
+    return result
+
+
+def check_strings(x):
+    # Strings are labels, never HTML, code or paths to read.
+    if isinstance(x, dict):
+        for k, v in x.items():
+            require(text(k) and k not in ("__proto__", "constructor", "prototype"), str(k))
+            check_strings(k)
+            check_strings(v)
+    elif isinstance(x, list):
+        for v in x:
+            check_strings(v)
+    elif isinstance(x, str):
+        require(not re.search(r"""[<>"'&\x00-\x1f]""", x), f"仅接受纯文本标签 {x[:60]!r}")
+    elif type(x) is float:
+        require(number(x), "不支持 NaN 或 Infinity")
+
+
+def fields(obj, keys, tag):
+    require(isinstance(obj, dict), tag)
+    for k in keys.split():
+        require(text(obj.get(k)), f"{tag}.{k}")
+
+
+def vector(xs, tag, size=None, ascending=False):
+    require(isinstance(xs, list) and len(xs) >= 2 and all(map(number, xs)), tag)
+    require(size is None or len(xs) == size, f"{tag} 点数不匹配")
+    if ascending:
+        require(all(b > a for a, b in zip(xs, xs[1:])), f"{tag} 需要严格递增")
+
+
+def check_path(p, stack, tag):
+    fields(p, "kind signal side group a b", tag)
+    if "delayPs" in p:
+        require(positive(p["delayPs"]), tag + ".delayPs")
+    if "packagePs" in p:
+        vector(p["packagePs"], tag + ".packagePs", 2)
+        require(min(p["packagePs"]) >= 0 and "delayPs" in p, tag)
+    if "points" not in p:
+        require("vias" not in p, tag + " 有过孔但缺少路径")
+        return
+    pts = p["points"]
+    layer_count = len(stack["depthMm"])
+    require(len(pts) >= 2, tag)
+    for q in pts:
+        vector(q, tag + ".points", 4)
+        require(type(q[2]) is int and 1 <= q[2] <= layer_count and q[3] >= 0, tag)
+    changes = []
+    for a, b in zip(pts, pts[1:]):
+        if a[2] != b[2]:
+            require(a[:2] == b[:2], tag + " 换层孔两端坐标不同")
+            changes.append(sorted((a[2], b[2])))
+        else:
+            require(a[:2] != b[:2] and b[3] > 0, tag + " 平面段必须有长度和线宽")
+    require(len(changes) == len(p.get("vias", [])), tag + " 换层与过孔数不符")
+    for (lo, hi), via in zip(changes, p.get("vias", [])):
+        if "span" in via:
+            top, bot = via["span"]
+            require(type(top) is type(bot) is int and 1 <= top <= lo < hi <= bot <= layer_count, tag)
+        if "drillMil" in via:
+            require(positive(via["drillMil"]), tag)
+        require(len(via.get("gnd", [])) <= 2, tag + " 每个信号孔最多标两个邻近地孔")
+        for g in via.get("gnd", []):
+            require(len(g) == 3 and number(g[0]) and number(g[1]) and type(g[2]) is bool, tag + ".gnd")
+
+
+def check_eye(e, tag):
+    fields(e, "ref", tag)
+    require(positive(e["uiPs"]) and type(e["intervals"]) is int and e["intervals"] > 0, tag)
+    require(all(number(e[k]) for k in ("minMv", "maxMv", "vrefMv", "phasePs")), tag)
+    require(e["minMv"] < e["vrefMv"] < e["maxMv"] and abs(e["phasePs"]) <= .75 * e["uiPs"], tag)
+    require(("png" in e) != ("tracesMv" in e), tag + " 每张眼图只允许一种输入")
+    if "png" in e:
+        image = base64.b64decode(e["png"], validate=True)
+        require(image.startswith(b"\x89PNG\r\n\x1a\n") and len(image) >= 24 and
+                struct.unpack(">II", image[16:24]) == (880, 386), tag + " 需要 880×386 PNG")
+    else:
+        require(len(e["tracesMv"]) > 0, tag)
+        for trace in e["tracesMv"]:
+            vector(trace, tag)
+            require(min(trace) >= e["minMv"] and max(trace) <= e["maxMv"], tag + " 纵轴截断波形")
+
+
+def check_review(x, tag):
+    fields(x, "item status source", tag)
+    require(x["status"] in STATES, tag)
+    if x["status"] != "PASS":
+        fields(x, "action", tag)
+    if x["status"] in ("PASS", "FAIL"):
+        fields(x, "limit evidence", tag)
+
+
+def validate(d):
+    check_strings(d)
+    require(d["schema"] == 1, "数据版本应为 1")
+    m = d["meta"]
+    fields(m, "title revision tool profile notice", "meta")
+    require(isinstance(m.get("limitations", []), list) and all(map(text, m.get("limitations", []))), "meta.limitations")
+    require(m.get("mode") in ("demo", "screen", "review"), "meta.mode")
+    if m["profile"] == "DDR" or "rateMTs" in m:
+        require(positive(m["rateMTs"]), "meta.rateMTs")
+    if "screen" in m:
+        s = m["screen"]
+        fields(s, "source", "meta.screen")
+        require(positive(s["ui"]) and s["ui"] <= 1 and number(s["mv"]) and s["mv"] >= 0, "meta.screen")
+    if "configuration" in m:
+        fields(m["configuration"], "project revision confirmation", "meta.configuration")
+    require(d["review"] and isinstance(d["review"], list), "需列复核项")
+    for x in d["review"]:
+        check_review(x, "review")
+    stack = d.get("stack", {})
+    if stack:
+        vector(stack["depthMm"], "stack.depthMm", ascending=True)
+        valid = range(1, len(stack["depthMm"]) + 1)
+        require(all(type(v) is int and v in valid for v in stack.get("planes", [])), "stack.planes")
+        for layer, z in stack.get("z0Ohm", {}).items():
+            require(int(layer) in valid and positive(z), "stack.z0Ohm")
+        if "targetOhm" in stack:
+            vector(stack["targetOhm"], "targetOhm", 2, True)
+            fields(stack, "targetSource", "stack")
+    for key in ("paths", "cases", "eyes"):
+        require(isinstance(d.get(key, {}), dict), key)
+    for k, p in d["paths"].items():
+        check_path(p, stack, k)
+    for k, c in d["cases"].items():
+        fields(c, "direction settings evidence", k)
+        if "reverse" in c:
+            require(type(c["reverse"]) is bool, k)
+            if c["direction"] in ("Read", "Write"):
+                require(c["reverse"] == (c["direction"] == "Read"), k + " 读写方向不一致")
+        if "rise20to80Ps" in c:
+            require(positive(c["rise20to80Ps"]), k)
+            fields(c, "edgeSource", k)
+    for k, eye in d.get("eyes", {}).items():
+        check_eye(eye, k)
+    require(isinstance(d["rows"], list) and d["rows"], "无通路")
+    rows, observed, eyes_used, grouped = {}, set(), {}, set()
+    paired = set()
+    for r in d["rows"]:
+        fields(r, "id path case", "rows")
+        k = r["id"]
+        require(k not in rows and (r["case"], r["path"]) not in observed, "重复记录 " + k)
+        rows[k] = r
+        observed.add((r["case"], r["path"]))
+        p = d["paths"][r["path"]]
+        c = d["cases"][r["case"]]
+        if p["kind"] == "DQ":
+            require(c["direction"] in ("Read", "Write"), k + " DQ 方向应为 Read 或 Write")
+        if "series" in r:
+            trace = r["series"]
+            fields(trace, "title xUnit yUnit", k)
+            vector(trace["x"], k + ".series.x", ascending=True)
+            vector(trace["y"], k + ".series.y", len(trace["x"]))
+        if "pinCheck" in r:
+            require("configuration" in m and text(r["pinCheck"]), k + " 未确认工程，不能给出球位对比")
+        if "tdr" in r:
+            t = r["tdr"]
+            vector(t["timePs"], k + ".timePs", ascending=True)
+            require(positive(t["refOhm"]) and positive(t["stepPs"]), k + ".tdr")
+            require(t["timePs"][0] <= 0 < t["timePs"][-1], k + " 缺少 TDR 入射起点")
+            require("boardOhm" in t or "linkOhm" in t, k + ".tdr")
+            for name in ("boardOhm", "linkOhm"):
+                if name in t:
+                    vector(t[name], k + "." + name, len(t["timePs"]))
+        if "s21" in r:
+            s = r["s21"]
+            fields(s, "ports", k)
+            if "markerGhz" in s:
+                require(positive(s["markerGhz"]), k + ".s21.markerGhz")
+            vector(s["ghz"], k + ".ghz", ascending=True)
+            require(s["ghz"][0] >= 0, k + ".ghz")
+            for name in (["db", "linkDb"] if "linkDb" in s else ["db"]):
+                vector(s[name], k + "." + name, len(s["ghz"]))
+        if "eye" in r:
+            e = r["eye"]
+            if e in eyes_used:
+                require(e not in paired, k + " 差分图最多引用两次")
+                paired.add(e)
+                other = eyes_used[e]
+                q = d["paths"][other["path"]]
+                require(r["case"] == other["case"] and p["kind"] == q["kind"] and
+                        p["kind"] != "DQ" and text(r.get("pair")) and r["pair"] == other.get("pair")
+                        and p["side"] == q["side"] and p["group"] == q["group"]
+                        and p["b"].split(".")[0] == q["b"].split(".")[0], k + " 不允许复用其他通路眼图")
+            eyes_used[e] = r
+        for metric in r.get("metrics", []):
+            fields(metric, "label unit reference source", k)
+            require(number(metric["value"]), k + ".metrics")
+    for g in d.get("groups", []):
+        fields(g, "id", "groups")
+        ids = g["members"]
+        require(ids and not grouped.intersection(ids) and len(ids) == len(set(ids)), g["id"])
+        grouped.update(ids)
+        require(g["id"] not in rows, g["id"])
+        first = rows[ids[0]]
+        ref = d["paths"][first["path"]]
+        for mid in ids:
+            r = rows[mid]
+            p = d["paths"][r["path"]]
+            require(r["case"] == first["case"] and p["kind"] == "DQ" and
+                    (p["side"], p["group"]) == (ref["side"], ref["group"]), mid + " 跨组或跨工况")
+        for field in ("left", "right"):
+            require(g[field] and set(g[field]) <= set(ids), g["id"] + "." + field)
+        require(g["weak"] in ids, g["id"] + ".weak")
+        require(g["windowPs"] <= min(rows[i]["windowPs"] for i in ids) + .001, g["id"] + " 组窗口过大")
+        require(abs(g["marginMv"] - min(rows[i]["marginMv"] for i in ids)) < .001 and
+                abs(g["marginMv"] - rows[g["weak"]]["marginMv"]) < .001, g["id"] + " 组最差电压不一致")
+        if "eye" in g:
+            require(g["eye"] not in eyes_used, g["id"] + " 组图与单线图需分开")
+            eyes_used[g["eye"]] = g
+        rows[g["id"]] = g
+    for k, r in rows.items():
+        if "eye" in r:
+            require(r["eye"] in d.get("eyes", {}), k + " 缺少眼图")
+        if "windowPs" in r or "marginMv" in r:
+            require(number(r["windowPs"]) and r["windowPs"] >= 0 and number(r["marginMv"]), k)
+            require("eye" in r or text(r.get("note")), k + " 眼图缺失时请注明原因")
+        if not any(r.get(name) for name in ("eye", "s21", "tdr", "metrics", "note", "series")):
+            raise ValueError(k + " 请说明缺测原因")
+    require(set(eyes_used) == set(d.get("eyes", {})), "存在未被引用的眼图")
+    require(set(d["paths"]) == {r["path"] for r in d["rows"]}, "每条路径需有结果或缺口记录")
+    require(set(d["cases"]) == {r["case"] for r in d["rows"]}, "每个工况需有结果或缺口记录")
+    return d
+
+
+def render(d):
+    validate(d)
+    def read(file):
+        return (WEB / file).read_text(encoding="utf-8")
+    css = "\n".join(read(name + ".css") for name in STYLES)
+    js = "\n".join(read(name + ".js") for name in SCRIPTS)
+    payload = json.dumps(d, ensure_ascii=False, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
+    shell = read("shell.html").replace("/*CSS*/", css).replace("/*JS*/", "(()=>{\n'use strict';\n" + js + "\n})();")
+    return shell.replace("__DATA__", payload)
+
+
+def main():
+    p = argparse.ArgumentParser(description="Build one offline SIPI HTML from explicit JSON")
+    p.add_argument("input", type=Path)
+    p.add_argument("-o", "--output", type=Path)
+    p.add_argument("--check", action="store_true")
+    a = p.parse_args()
+    try:
+        d = json.loads(a.input.read_text(encoding="utf-8-sig"), object_pairs_hook=unique)
+        if a.check:
+            validate(d)
+        else:
+            target = a.output or a.input.with_suffix(".html")
+            require(target.suffix.lower() == ".html" and a.input.resolve() != target.resolve(), "输出需为独立的 .html 文件")
+            result = render(d)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(result, encoding="utf-8", newline="\n")
+            print(target)
+        print(f"OK · {len(d['rows'])} rows · {len(d.get('eyes', {}))} eyes")
+    except (ValueError, TypeError, KeyError, OSError, IndexError, AttributeError, OverflowError) as err:
+        p.error(str(err))
+
+
+if __name__ == "__main__":
+    main()

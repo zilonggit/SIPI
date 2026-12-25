@@ -1,0 +1,54 @@
+
+/* Shared review controls and tables */
+.verdict p{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#reviewSummary{color:#34516b;font-size:13px}
+#reviewSummary p{margin:6px 0 12px}
+#reviewSummary .scrollbox{margin-bottom:14px}
+#reviewSummary td,#caseList td,#audit td{white-space:normal;text-align:left;min-width:88px}
+#reviewSummary th,#caseList th,#audit th{text-align:left}
+#eyeStatus{margin:8px 0;color:#385772}
+#mapFlag{padding:8px 12px;color:#9c4a06;background:#fff4da;border-radius:6px;white-space:normal}
+#noEye,#noRoute{padding:13px;background:var(--wash);border-radius:7px}
+#summaryTable .metric{white-space:nowrap}
+#summaryTable td.weak,#summaryTable td.direction{white-space:nowrap}
+#summaryTable td.direction{font-weight:700}
+#eyeTop strong,#eyeTop span{white-space:normal;overflow-wrap:anywhere}
+.eyeStat strong .metric{color:inherit;font-size:inherit}
+.eyeStat strong .metric.risky{color:#ffc171}
+.eyeStat strong .metric small{display:none}
+#eyeTop{gap:8px}
+#eyeTop span{font-size:12px}
+#summaryTable td.limits{white-space:nowrap}
+#summaryTable .limits .pairPins{min-width:max-content}
+#facets{flex-wrap:wrap}
+#filters{flex-wrap:wrap}
+#facets button.facet{max-width:170px}
+#facets button.facet span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#viaEnds.triple{max-height:270px;overflow:auto}
+.sideinfo{min-width:0}
+#viaRead{max-height:140px;overflow:auto}
+#dimensions div{min-width:0;overflow-wrap:anywhere}
+#geometry,.scrollbox{overflow-x:auto}
+#signalPlot{margin:14px 0}
+#metricList{margin:12px 0}
+#tdr:empty,#freq:empty{height:0;min-height:0}
+#method .detailsbody{overflow:auto}
+#tdrDetails .chartnote{padding:10px 0}
+#caseList table,#reviewSummary table{min-width:690px}
+#summaryTable th.result{cursor:pointer}
+@media(max-width:1010px){
+  #summaryTable .sel td.chip .rowlink{color:white}
+  .otherBus #summaryTable .sel td.chip .rowlink{color:#066859}
+  #eyeTop strong{font-size:14px}
+  #eyeScope{font-size:12px}
+}
+@media(max-width:680px){
+  .pinned .hero h1{max-width:64vw;overflow:hidden;text-overflow:ellipsis}
+  .pinned .verdict b{font-size:10px}
+  .hero .verdict p{max-width:54vw}
+  .otherBus #summaryTable tr.sel td.direction{color:#00665c}
+  #eyeTop{flex-direction:column;align-items:flex-start}
+  #eyeTop strong{font-size:12px}
+  #eyeTop span{font-size:11px}
+  #laneNote,#tdrScope,#chanTitle{font-size:11px;max-width:55%;overflow-wrap:anywhere}
+}
