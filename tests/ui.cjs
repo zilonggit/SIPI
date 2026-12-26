@@ -184,6 +184,17 @@ async function main(){
      await click('[data-drive=solo]');assert.notEqual(await eye(),base);await sync();
      await click('[data-drive=multi]');assert.equal(await eye(),base)
     }
+    if(k==='CK'||k==='DQS'){
+     const panel=$('#eyeFrames .crossPanel');
+     assert.equal(await panel.getAttribute('data-count'),'32');
+     assert.equal(await $('#crossLimit').inputValue(),'');
+     await $('#crossLimit').fill('0.3');assert(Number(await panel.getAttribute('data-exceed'))>0);
+     await click('[data-leg=diff]');assert.equal(await panel.getAttribute('data-row'),await id());
+     await click('[data-drive=pair]');assert.equal(await $('#drivePair .crossPanel').count(),2);
+     assert.equal(await $('#drivePair .crossPanel').last().getAttribute('data-exceed'),'0');
+     await click('[data-drive=multi]');await $('#crossLimit').fill('');
+     assert.equal(await panel.getAttribute('data-exceed'),'')
+    }else assert(await $('#crossLimit').isHidden());
     if(k==='ADDR'){
      await $('#findPath').fill('A3');assert.equal(await rows.count(),2);
      assert.match(await $('#eyeLabel').innerText(),/520 \/ 680 mV/);

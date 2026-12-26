@@ -51,6 +51,7 @@ $('legMode').onclick=e=>{
 };
 function updateDriveHint(){
  const r=current(),pair=driveMode==='pair';
+ updateCrossRef(r);
  $('driveHint').textContent=r.c.drive==='passive'?'仅无源通路 · 未提供激励波形':
   pair?'同通路、同接收端 · 表格及 03–05 取多线基线 · Δ = 多线 − 独立':
   r.c.drive==='solo'?'仅目标及必要参考翻转 · 保留其他负载':
@@ -73,7 +74,8 @@ function drawComparison(r){
  [r,other].forEach((row,i)=>{
   const k=selectedEye(row),cell=document.createElement('div'),title=document.createElement('strong'),img=new Image();
   title.textContent=(i?(row.leg?'单对激励':'单线激励'):'多线激励')+' · '+row.case+'　'+specs.map(a=>a[0]+' '+f(a[2+i],2)+' '+a[1]).join('　');
-  img.alt=row.id+' 同量程眼图';img.dataset.eye=k;img.src=eyePng(D.eyes[k]);cell.append(title,img);box.append(cell)
+  img.alt=row.id+' 同量程眼图';img.dataset.eye=k;img.src=eyePng(D.eyes[k]);cell.append(title,img);box.append(cell);
+  if(crossOf(row))cell.append(crossPanel(row))
  });
  const line=document.createElement('div');line.className='driveDelta';
  line.textContent='Δ 多线 − 独立　'+specs.map(([k,u,a,b])=>k+' '+(a>b?'+':'')+f(a-b,2)+' '+u).join('　')+'　·　'+r.rx+(r.leg?'　·　指标按差分对':'');box.append(line)

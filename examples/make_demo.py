@@ -103,10 +103,19 @@ def demo():
         if ca:
             d["eyes"][key].update(decisionMv=[520, 680], decisionSource="演示双门限")
         if pair:
+            # Synthetic pre-alignment event records for display and validation tests.
+            pp = 0 if mode.endswith("Solo") else r["metrics"][0]["value"]
+            r["metrics"][0]["value"] = pp
+            offs = [pp*.5*math.sin(i*math.pi/8) for i in range(32)]
+            d["eyes"][key]["crossing"] = dict(ref="单对激励平均过零",edges="rise" if p["kind"]=="CK" else "both",
+                stepPs=1, offsetPs=offs, startPs=[-16]*32,
+                mv=[[round((j-t)*9*(1 if i%2==0 or p["kind"]=="CK" else -1),5)
+                     for j in range(-16,17)] for i,t in enumerate(offs)])
             sign = 1 if r["leg"] == "P" else -1
             e = d["eyes"][key]
             traces = [[round(600+sign*v*.5, 1) for v in curve] for curve in e["tracesMv"]]
             d["eyes"][r["legEye"]] = dict(e, tracesMv=traces, ref="示例单端 "+r["leg"], vrefMv=600, minMv=0, maxMv=1450)
+            del d["eyes"][r["legEye"]]["crossing"]
         if base == "Static":
             d["eyes"].pop(key)
             for field in ("eye", "windowPs", "marginMv"):

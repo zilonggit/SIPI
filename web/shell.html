@@ -38,6 +38,7 @@
   <div id="excitation" hidden>
    <div id="driveModes" class="seg" role="group" aria-label="激励方式"></div>
    <div id="legMode" class="seg" role="group" aria-label="差分观测"><button data-leg="wire">单端 P / N</button><button data-leg="diff">差分 P − N</button></div>
+   <label id="crossRef" hidden title="相对单对平均时刻的临时初筛范围。留空只标早晚，不做合格判定。">过零初筛 ± <input type="number" min="0" step="any" placeholder="未设" id="crossLimit" aria-label="过零时间允许偏差，皮秒"> ps</label>
    <span class="minor" id="driveHint"></span>
   </div>
   <div id="filters">

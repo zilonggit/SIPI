@@ -1,6 +1,6 @@
 # 共享架构与数据接入
 
-**SIPI v3.0 · 数据格式 schema 1**　[离线演示](../examples/DDR-demo.html) · [最小输入](../templates/report.json) · [完整数据生成示例](../examples/make_demo.py)
+**SIPI v3.1 · 数据格式 schema 1**　[离线演示](../examples/DDR-demo.html) · [最小输入](../templates/report.json) · [完整数据生成示例](../examples/make_demo.py)
 
 新项目只需编写从求解器导出文件到 `report.json` 的转换程序。网页统一使用本仓库的模板和生成器。这样更换板卡、层数、通道数和速率时，不必复制一份网页再逐处改数字。
 
@@ -105,7 +105,7 @@ python audit.py private/report.json --plan private/coverage.json --html private/
 
 ### 眼图与曲线
 
-v3.0 兼容 schema 1。接入 DDR 工程时先核对这些字段，再跑[验收](acceptance.md)。
+v3.1 兼容 schema 1。接入 DDR 工程时先核对这些字段，再跑[验收](acceptance.md)。
 
 | 字段 | 使用约定 |
 |---|---|
@@ -126,6 +126,19 @@ v3.0 兼容 schema 1。接入 DDR 工程时先核对这些字段，再跑[验收
 - **视图状态**　表格放大、固定模式和 04 全屏只调整布局，不改变记录或数值。缩放后按实际画布重新投影游标。板级距离按时间和未放大的三维中心线计算。
 - **s21**　ghz 严格递增，db 是 PCB 正向传输 dB。可选 linkDb 为带载传输，数组都与频率等长。ports 明示参考阻抗及其他端口条件。可选 markerGhz 覆盖频率标线基频。数据类默认取 rateMTs / 2000 GHz。
 - **通用指标**　metrics 是由 label、value、unit、reference、source 组成的数组。第一个指标可用于通用表排序，排序时保证同类同量纲。series 可给出 title、xUnit、yUnit、x、y，X 严格递增。相同标题和单位共用 Y 范围。见[两测点示例](../examples/series.json)。
+
+### 差分过零样本
+
+差分眼图可增填 `eyes[id].crossing`。建立固定的时间基准，记录对齐前的每次差分过零。单对与多线采用同一接收端、同一方向和同一参考时刻。禁止从已逐沿对齐的眼图反推偏差或根据峰峰值补造样本。没有原始采样时隐藏该图。
+
+| 字段 | 内容 |
+|---|---|
+| `ref`、`edges` | 零时刻说明及采样沿，取 `rise`、`fall` 或 `both` |
+| `offsetPs[i]` | 第 i 次边沿相对同一基准的有符号过零时差 |
+| `startPs[i]`、`stepPs` | 本次局部轨迹首点相对基准的时间和统一正步长，单位 ps |
+| `mv[i][j]` | 第 i 条 P−N 局部轨迹第 j 个采样的电压，单位 mV。三个外层数组长度均等于 intervals |
+
+[过零组件](../web/crossing.js) 逐次绘制原始差分轨迹和偏差散点。校验器对相邻采样点线性插值，检查给定时刻的零点残差小于 0.001 mV。请保留足够精度。多线、单对并排时共用坐标范围。
 
 ## 3. 维护共享组件
 

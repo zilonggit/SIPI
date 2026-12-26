@@ -10,10 +10,10 @@ from urllib.parse import quote
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parent / "web"
-VERSION = "3.0"
+VERSION = "3.1"
 FRAMEWORK = WEB.parent / "dist" / "sipi.js"
-SCRIPTS = "core drive selection menu ruler eyes board locator plot channels runtime".split()
-STYLES = "style filters bus shared sizing drive".split()
+SCRIPTS = "core drive selection menu ruler crossing eyes board locator plot channels runtime".split()
+STYLES = "style filters bus shared sizing drive crossing".split()
 STATES = ("FAIL", "OPEN", "PASS", "NA")
 
 
@@ -106,11 +106,33 @@ def check_path(p, stack, tag):
             require(len(g) == 3 and number(g[0]) and number(g[1]) and type(g[2]) is bool, tag + ".gnd")
 
 
+def check_crossing(x, n, tag):
+    """Check exported, pre-alignment crossings against the raw differential brackets."""
+    fields(x, "ref edges", tag)
+    require(x["edges"] in ("both","rise","fall") and positive(x["stepPs"]), tag)
+    for name in ("offsetPs","startPs"):
+        vector(x[name],tag+"."+name,n)
+    require(len(x["mv"])==n,tag+" 边沿数量不符")
+    kinds = set()
+    for offset, start, trace in zip(x["offsetPs"], x["startPs"], x["mv"]):
+        vector(trace, tag+".mv")
+        index = (offset-start)/x["stepPs"]
+        require(0 <= index <= len(trace)-1,tag+" 过零时间超出采样区")
+        j = min(int(index),len(trace)-2)
+        a,b = trace[j:j+2]
+        require(a != b and abs(a+(index-j)*(b-a)) < .001,tag+" 过零位置与差分采样不符")
+        kinds.add("rise" if b>a else "fall")
+    require(kinds==({"rise","fall"} if x["edges"]=="both" else {x["edges"]}),tag+" 过零沿方向不一致")
+
+
 def check_eye(e, tag):
     fields(e, "ref", tag)
     require(positive(e["uiPs"]) and type(e["intervals"]) is int and e["intervals"] > 0, tag)
     require(all(number(e[k]) for k in ("minMv", "maxMv", "vrefMv", "phasePs")), tag)
     require(e["minMv"] < e["vrefMv"] < e["maxMv"] and abs(e["phasePs"]) <= .75 * e["uiPs"], tag)
+    if "crossing" in e:
+        require(e["vrefMv"] == 0,tag+" 差分过零参考须为 0 mV")
+        check_crossing(e["crossing"],e["intervals"],tag+".crossing")
     if "decisionMv" in e:
         vector(e["decisionMv"], tag + ".decisionMv", 2, ascending=True)
         low, high = e["decisionMv"]
@@ -313,6 +335,9 @@ def validate(d):
             require("eye" in r or text(r.get("note")), k + " 眼图缺失时请注明原因")
         if not any(r.get(name) for name in ("eye", "s21", "tdr", "metrics", "note", "series")):
             raise ValueError(k + " 请说明缺测原因")
+    for key,eye in d.get("eyes",{}).items():
+        if "crossing" in eye:
+            require(eyes_used.get(key,{}).get("pair"), key+" 过零数据须绑定差分眼图")
     require(not legs.intersection(eyes_used), "单端图与差分图不能共用 ID")
     require(set(eyes_used) | legs == set(d.get("eyes", {})), "存在未被引用的眼图")
     for r in d["rows"]:

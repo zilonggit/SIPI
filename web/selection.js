@@ -114,7 +114,7 @@ function applyFilter(keep=false){
   add(pairHead('单边 mV'+(filter.rank==='volt'?' ↑':''),dq&&M.screen?'推荐下限':viewRows().some(q=>D.eyes[q.eye]?.decisionMv)?'参考下限':ref,'volt'),q=>resultPair(q,'marginMv'))
  }
  if(!dq&&queue.some(q=>q.metrics?.length)&&!queue.some(q=>Number.isFinite(q.windowPs))){
-  add(['指标','仿真值',col('参考范围','refCell')],q=>{const a=q.metrics?.[0];return a?[a.label,a.value+' '+a.unit,a.reference]:['—','—','待确认']})
+  add(['指标','仿真值',col('参考范围','refCell')],q=>{const a=q.metrics?.[0];return a?[a.label==='过零极差'&&crossOf(q)?'过零偏差峰峰值':a.label,a.value+' '+a.unit,a.reference]:['—','—','待确认']})
  }
  if(!dq)add([M.profile==='DDR'?'发射球位':'起点'],q=>[q.tx]);
  add([col(M.profile==='DDR'?'接收球位':'测点','pin')],q=>[(single?q:byId.get(q.weak)).rx]);
@@ -133,7 +133,7 @@ function applyFilter(keep=false){
  for(const id of ['refLine','eyes','route','reflection','channel'])$(id).hidden=!queue.length;
  position=-1;
  if(queue.length)selectRow(Math.max(0,queue.findIndex(q=>q.id===prev)));
- else{state.active=null;resetProbe(false)}
+ else{state.active=null;$('crossRef').hidden=true;resetProbe(false)}
  updateNav()
 }
 function syncSummary(){

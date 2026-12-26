@@ -45,6 +45,7 @@ function eyePng(e){
 function eyes(){
  const r=current(),q=state.overlay?r.parent:r,key=selectedEye(q),e=D.eyes[key];
  $('eyes').dataset.row=r.id;
+ $('eyeFrames').classList.remove('withCross');
  $('eyeScope').textContent=`${r.case}　·　按 01 列表回放　${position+1} / ${queue.length}`;
  $('eyeTitle').textContent=M.profile==='DDR'||e?'眼图回放':'指标明细';
  $('mapFlag').hidden=!r.pinCheck;$('mapFlag').textContent=r.pinCheck||'';
@@ -74,6 +75,10 @@ function eyes(){
  $('eyeNow').textContent=state.overlay?`${q.g} · ${q.device} · ${zh(q.m)} · ${q.rows.length} 位叠加` :routeLabel()+(r.layer==='—'?'':' · '+r.layer);
  $('eyeLabel').textContent=e.ref+'　·　'+f(e.vrefMv,1)+' mV';
  if(e.decisionMv)$('eyeLabel').textContent+='　·　双门限 '+e.decisionMv.join(' / ')+' mV';
+ if(crossOf(r)){
+  $('eyeLabel').textContent+='　·　眼图逐沿对齐';
+  $('eyeStatus').textContent+='　·　过零放大采用对齐前的 P−N 过零时刻，相对'+crossOf(r).ref+'。每点代表一次仿真边沿。初筛只比较单次偏差，不判定硬件是否合格。'
+ }
  if(q.pair)$('eyeNow').textContent+=key===q.legEye?' · '+q.leg+' 单端波形（指标按差分对）':' · P − N 差分';
  if(driveMode==='pair'){drawComparison(r);return}
  const stat=(name,v,unit,ref)=>`<div class="eyeStat"><span>${name}</span><strong>${v} ${unit}</strong><small>${ref}</small></div>`;
@@ -89,7 +94,11 @@ function eyes(){
   ${parent?common(parent):''}${state.overlay?'':common(r)+(parent?'':extra)}
   <div class="eyeMeta">${info}${state.overlay?'<br>当前三维通路　'+r.s:''}</div></div>`;
  const img=$('eyeSurface').querySelector('img');img.dataset.eye=key;img.src=eyePng(e);
- bindEyeRuler(e)
+ bindEyeRuler(e);
+ if(crossOf(r)){
+  $('eyeFrames').classList.add('withCross');
+  $('eyeFrames').querySelector('.eyeStats').replaceWith(crossPanel(r))
+ }
 }
 function geometry(){
  const n=sel();$('laneNote').textContent=routeLabel();$('route').dataset.row=current().id;

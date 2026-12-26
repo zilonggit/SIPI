@@ -56,6 +56,19 @@ class SharedTests(unittest.TestCase):
         self.d["eyes"][s["eye"]] = self.d["eyes"][r["eye"]]
         self.assertIn("双方波形逐点相同，需核对激励记录", audit(self.d,self.plan))
 
+    def test_crossings_must_match_samples(self):
+        r = self.find("CK","multi")
+        x = self.d["eyes"][r["eye"]]["crossing"]
+        x["offsetPs"][0] += .5
+        with self.assertRaisesRegex(ValueError,"过零位置"):
+            validate(self.d)
+
+    def test_crossing_count_must_match_intervals(self):
+        r = self.find("DQS","multi")
+        del self.d["eyes"][r["eye"]]["crossing"]["mv"][0]
+        with self.assertRaisesRegex(ValueError,"边沿数量"):
+            validate(self.d)
+
     def test_undeclared_passive(self):
         r = self.find("AUX","passive")
         del r["naReason"]
