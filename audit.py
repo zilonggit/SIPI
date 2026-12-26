@@ -30,19 +30,30 @@ def route_plan(d):
     return dict(routes=routes, drives=drives)
 
 
-def check_page(d, html, target=None):
+def delivery_checks(plan, gaps):
+    return dict(expected=sum(sum(v.values()) for v in plan["rowsByCase"].values()),paths=plan["paths"],
+                groups=plan["groups"],eyes=plan["eyes"],byRole=plan["rowsByCase"],gaps=gaps)
+
+
+def check_page(d, html, target=None, plan=None):
+    checks = None
+    if '"_sipiAudit":{' in html:
+        if plan is None and target:
+            plan=read(target.with_name("coverage.json"))
+        require(plan and "routes" in plan and "drives" in plan, "需提供已绑定的逐线应测清单")
+        checks=delivery_checks(plan,audit(d,plan))
     if target and '<script src=' in html:
         require(FRAMEWORK.read_text("utf-8") == bundle(), "共享框架与源码不一致，请先 publish")
-        require(live(d, target) == html, "共享 HTML 与输入或框架路径不一致")
+        require(live(d, target, checks=checks) == html, "共享 HTML 与输入或框架路径不一致")
     else:
-        require(render(d) == html, "HTML 与当前模板或输入 JSON 不一致，请重新生成")
+        require(render(d, checks) == html, "HTML 与当前模板或输入 JSON 不一致，请重新生成")
 
 
 def audit(d, plan=None, html=None, target=None):
     if html is None:
         validate(d)
     else:
-        check_page(d, html, target)
+        check_page(d, html, target, plan)
     require(d["meta"]["profile"] == "DDR", "本检查用于 DDR 报告")
     observed = coverage(d)
     if plan is not None:

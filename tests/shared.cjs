@@ -36,6 +36,16 @@ async function main(){
     pages.push(p);before.push(fs.readFileSync(fp))
    }
    const [live,snapshot]=pages.slice(-2);
+   const shortcut=await live.context().newPage();
+   await shortcut.goto(pathToFileURL(path.join(d,'review.html')).href);
+   await shortcut.waitForURL('**/index.html#ddr-review');
+   await shortcut.locator('#rvWork').waitFor({state:'visible'});
+   await shortcut.close();
+   for(const p of [live,snapshot]){
+    await p.locator('#inspectionNav').click();
+    assert.match(await p.locator('.rvFoot').textContent(),/清单已对账 212 \/ 212 行/);
+    await p.locator('#ddrHome').click()
+   }
    for(const id of ['summaryTable','driveModes','eyeStats','reflection','channel']){
     const sel=id==='eyeStats'?'.eyeStats':'#'+id;
     assert.equal(await live.locator(sel).innerText(),await snapshot.locator(sel).innerText())

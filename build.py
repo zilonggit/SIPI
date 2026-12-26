@@ -10,10 +10,10 @@ from urllib.parse import quote
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parent / "web"
-VERSION = "3.1"
+VERSION = "3.2"
 FRAMEWORK = WEB.parent / "dist" / "sipi.js"
-SCRIPTS = "core drive selection menu ruler crossing eyes board locator plot channels runtime".split()
-STYLES = "style filters bus shared sizing drive crossing".split()
+SCRIPTS = "core drive selection menu ruler crossing eyes board locator plot channels evaluate inspection runtime".split()
+STYLES = "style filters bus shared sizing drive crossing inspection".split()
 STATES = ("FAIL", "OPEN", "PASS", "NA")
 
 
@@ -133,6 +133,7 @@ def check_eye(e, tag):
     if "crossing" in e:
         require(e["vrefMv"] == 0,tag+" 差分过零参考须为 0 mV")
         check_crossing(e["crossing"],e["intervals"],tag+".crossing")
+        require(type(e["crossing"].get("consecutive", False)) is bool, tag+" 连续沿标志")
     if "decisionMv" in e:
         vector(e["decisionMv"], tag + ".decisionMv", 2, ascending=True)
         low, high = e["decisionMv"]
@@ -159,8 +160,62 @@ def check_review(x, tag):
         fields(x, "limit evidence", tag)
 
 
+def check_observations(d, records):
+    obs = d.get("observations", {})
+    require(isinstance(obs, dict), "observations")
+    for k in ("source", "verification", "plane"):
+        if k in obs:
+            require(text(obs[k]), "observations."+k)
+    require(all(text(k) and text(v) for k,v in obs.get("changeNames",{}).items()),"专项工况名称")
+    for key, entry in obs.get("rows", {}).items():
+        require(key in records and isinstance(entry,dict) and all(map(number,entry.values())), "observations.rows "+key)
+        record=records[key]
+        eye=d.get("eyes",{}).get(record.get("eye"),{})
+        if "highMv" in entry and "lowMv" in entry and eye and "marginMv" in record:
+            lo,hi=eye.get("decisionMv",[eye["vrefMv"]]*2)
+            require(abs(min(entry["highMv"]-hi,lo-entry["lowMv"])-record["marginMv"])<.001,key+" 单边裕量与原始明细不符")
+        if "hits" in entry:
+            require(0 <= entry["hits"] <= d["eyes"][records[key]["eye"]]["intervals"] and int(entry["hits"])==entry["hits"],key+" hits")
+        if "leftPs" in entry and "rightPs" in entry:
+            require(abs(entry["leftPs"]+entry["rightPs"]-records[key]["windowPs"])<.001,key+" 采样窗口与原始明细不符")
+    if "railMv" in obs:
+        require(positive(obs["railMv"]), "observations.railMv")
+    groups = {g["id"] for g in d.get("groups",[])}
+    seen=set()
+    for scan in obs.get("scans", []):
+        fields(scan,"group weak","observations.scans")
+        key=(scan["group"],scan["phasePs"],scan["refMv"])
+        require(key not in seen and key[0] in groups and all(number(scan[k]) for k in
+                ("refMv","phasePs","windowPs","marginMv")),"参考电压扫描重复或无效")
+        seen.add(key)
+    for key, changes in obs.get("changes",{}).items():
+        require(key in records and all(text(v["condition"]) and number(v["windowPs"]) and number(v["marginMv"])
+                for v in changes),"专项对照 "+key)
+        require(len(set(v["condition"] for v in changes))==len(changes),"重复专项对照 "+key)
+    for req in d.get("requirements",[]):
+        fields(req,"standard record metric unit source evidence","requirements")
+        require(re.fullmatch(r"DDR-0(?:0[1-9]|1[0-4])",req["standard"]) and req["record"] in records, "审核编号或对象错误")
+        require(number(req["value"]) and any(k in req for k in ("lower","upper")), "审核值和边界")
+        for k in ("lower","upper","reserve","uncertainty"):
+            if k in req:
+                require(number(req[k]) and (k not in ("reserve","uncertainty") or req[k]>=0),"审核参数 "+k)
+        if "lower" in req and "upper" in req:
+            require(req["lower"]<=req["upper"],"审核边界倒置")
+        for k in ("strictLower","strictUpper","approved","reserveRequired","alreadyIncluded"):
+            if k in req:
+                require(type(req[k]) is bool, "审核参数 "+k)
+        require(not req.get("reserveRequired") or req.get("alreadyIncluded") or "reserve" in req, "须提供强制预留")
+        require(not req.get("strictLower") or "lower" in req, "缺少严格下限")
+        require(not req.get("strictUpper") or "upper" in req, "缺少严格上限")
+    for r in d["review"]:
+        if "standard" in r:
+            require(re.fullmatch(r"DDR-0(?:0[1-9]|1[0-4])",r["standard"]) and
+                    type(r.get("complete",False)) is bool,"复核编号或范围确认错误")
+
+
 def validate(d):
     check_strings(d)
+    require("_sipiAudit" not in d, "应测清单状态由交付校验生成")
     require(d["schema"] == 1, "数据版本应为 1")
     m = d["meta"]
     fields(m, "title revision tool profile notice", "meta")
@@ -344,6 +399,7 @@ def validate(d):
         if "legEye" in r:
             a,b=(d["eyes"][r[key]] for key in ("eye","legEye"))
             require(all(a[key]==b[key] for key in ("intervals","phasePs","uiPs")),r["id"]+" P/N 与差分参考时间不一致")
+    check_observations(d,rows)
     require(set(d["paths"]) == {r["path"] for r in d["rows"]}, "每条路径需有结果或缺口记录")
     require(set(d["cases"]) == {r["case"] for r in d["rows"]}, "每个工况需有结果或缺口记录")
     return d
@@ -357,14 +413,16 @@ def components():
     return read("shell.html").replace("__VERSION__",VERSION), css, "(()=>{\n'use strict';\n"+js+"\n})();"
 
 
-def payload(d):
+def payload(d, checks=None):
     validate(d)
+    if checks is not None:
+        d = dict(d, _sipiAudit=checks)
     return json.dumps(d, ensure_ascii=False, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
-def render(d):
+def render(d, checks=None):
     shell,css,js=components()
-    return shell.replace("/*CSS*/",css).replace("/*JS*/",js).replace("__DATA__",payload(d))
+    return shell.replace("/*CSS*/",css).replace("/*JS*/",js).replace("__DATA__",payload(d, checks))
 
 
 def bundle():
@@ -380,7 +438,7 @@ def bundle():
             +js+"\n})();\n")
 
 
-def live(d, target, framework=FRAMEWORK):
+def live(d, target, framework=FRAMEWORK, checks=None):
     """No server or fetch. The project carries JSON and one local script reference."""
     try:
         src=quote(Path(os.path.relpath(framework.resolve(),target.resolve().parent)).as_posix(),safe="/.")
@@ -391,7 +449,7 @@ def live(d, target, framework=FRAMEWORK):
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src file:; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>SIPI · 本地共享评审</title></head><body>
 <p id="loading">正在载入共享框架。如果无法载入，请打开同目录的 <a href="offline.html">离线快照</a>。</p>
-<script id="raw" type="application/json">{payload(d)}</script>
+<script id="raw" type="application/json">{payload(d, checks)}</script>
 <script src="{src}"></script></body></html>
 """
 

@@ -91,7 +91,7 @@ function init(){
  $('metaLine').textContent=M.revision+'　 /　'+M.tool;
  $('reportId').textContent=M.title+'　 /　'+M.revision;
  const states=D.review.map(x=>x.status);
- const status=M.mode==='demo'?'OPEN':states.includes('FAIL')?'FAIL':states.includes('OPEN')||M.mode!=='review'?'OPEN':states.includes('PASS')?'PASS':'NA';
+ const status=M.profile==='DDR'?reportAssessment().status:M.mode==='demo'?'OPEN':states.includes('FAIL')?'FAIL':states.includes('OPEN')||M.mode!=='review'?'OPEN':states.includes('PASS')?'PASS':'NA';
  $('verdict').textContent=(M.mode==='demo'?'演示 · ':'')+status;
  $('notice').textContent=M.notice;$('notice').title=M.notice;
  const cfg=M.configuration;

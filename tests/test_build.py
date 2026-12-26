@@ -20,6 +20,27 @@ class BuildTests(unittest.TestCase):
         d = json.loads(Path("templates/report.json").read_text("utf-8"))
         self.assertIn("未仿真", render(d))
 
+    def test_review_observations(self):
+        r=self.data["rows"][0]
+        self.data["observations"]={"rows":{r["id"]:{"leftPs":0,"rightPs":r["windowPs"]}}}
+        validate(self.data)
+        self.rejects(lambda d:d["observations"]["rows"][r["id"]].update(leftPs=5))
+
+    def test_cannot_supply_own_plan_check(self):
+        self.rejects(lambda d:d.update(_sipiAudit={"expected":len(d["rows"]),"gaps":{}}))
+
+    def test_review_reject_unknown_object(self):
+        self.rejects(lambda d:d.update(requirements=[dict(standard="DDR-008",record="unknown",
+            metric="V",unit="mV",lower=0,value=1,source="test",evidence="sample")]))
+
+    def test_review_reject_duplicate_condition(self):
+        v=dict(condition="run",windowPs=5,marginMv=2)
+        self.rejects(lambda d:d.update(observations={"changes":{d["rows"][0]["id"]:[v,v]}}))
+
+    def test_review_reject_negative_uncertainty(self):
+        self.rejects(lambda d:d.update(requirements=[dict(standard="DDR-001",record=d["rows"][0]["id"],
+            metric="V",unit="mV",lower=0,value=1,source="test",evidence="sample",uncertainty=-.1)]))
+
     def test_offline(self):
         html = render(self.data)
         for token in ("__DATA__", "/*JS*/", "/*CSS*/", "fetch(", "<script src=", "https://"):

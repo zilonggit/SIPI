@@ -1,7 +1,7 @@
 $('sourceButton').onclick=()=>{pause();$('method').showModal()};$('close').onclick=()=>$('method').close();
 const pinned=()=>document.body.classList.contains('pinned');
 function updateNav(){
- const down=!pinned()&&$('summary').getBoundingClientRect().bottom<=72;
+ const down=!$('start').hidden&&!pinned()&&$('summary').getBoundingClientRect().bottom<=72;
  $('quickSwitch').hidden=!down||!queue.length;
  document.querySelector('header').classList.toggle('tracking',!$('quickSwitch').hidden);
 }
@@ -12,7 +12,7 @@ $('tableZoom').onclick=()=>{
  button.title=on?'恢复自适应字号':'放大表格';button.setAttribute('aria-label',button.title);
  requestAnimationFrame(()=>{if(queue.length){syncSummary();channels();draw3D()}});
 };
-$('ddrHome').onclick=()=>{$('reviewPane').scrollTop=0;$('summary').scrollTop=0};
+$('ddrHome').onclick=()=>{if(!$('start').hidden){$('reviewPane').scrollTop=0;$('summary').scrollTop=0}};
 $('pinBtn').onclick=()=>{
  const on=document.body.classList.toggle('pinned');
  const b=$('pinBtn');
@@ -24,7 +24,7 @@ $('pinBtn').onclick=()=>{
  requestAnimationFrame(()=>{if(queue.length){syncSummary();draw3D();channels()}updateNav()})
 };
 document.addEventListener('wheel',e=>{
- if(!pinned()||e.defaultPrevented||e.ctrlKey||e.shiftKey||e.target.closest('#reviewPane,dialog,#filterMenu,select')||fullscreenTarget())return;
+ if($('start').hidden||!pinned()||e.defaultPrevented||e.ctrlKey||e.shiftKey||e.target.closest('#reviewPane,dialog,#filterMenu,select')||fullscreenTarget())return;
  const list=$('summaryTable');
  if(list.contains(e.target)&&list.scrollHeight>list.clientHeight+1)return;
  const panel=$('summary');
@@ -64,7 +64,7 @@ function fsSync(){
 document.addEventListener('fullscreenchange',fsSync);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 document.addEventListener('keydown',e=>{
- if(!queue.length||menuField||$('method').open||$('setRef').open||e.altKey||e.ctrlKey||e.metaKey)return;
+ if($('start').hidden||!queue.length||menuField||$('method').open||$('setRef').open||e.altKey||e.ctrlKey||e.metaKey)return;
  if(e.code==='Escape'&&document.querySelector('.expanded'))return full(fullscreenTarget());
  if(['SELECT','INPUT','TEXTAREA'].includes(e.target.tagName)||e.code==='Space'&&e.target.closest('button,summary,a'))return;
  if(e.key==='ArrowUp'||e.key==='ArrowDown'){
@@ -102,3 +102,4 @@ new ResizeObserver(()=>{
 }).observe($('reviewPane'));
 new IntersectionObserver(e=>{if(!e[0].isIntersecting&&state.running&&!fullscreenTarget())pause()}).observe($('deck'));
 init();
+initInspection();

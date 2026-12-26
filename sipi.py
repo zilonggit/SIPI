@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from audit import audit, read
+from audit import audit, read, delivery_checks
 from build import bundle, FRAMEWORK, live, render, require, VERSION
 
 ROOT = Path(__file__).resolve().parent
@@ -68,26 +68,35 @@ def link(directory, register=True):
     projects = registered() if register else []
     report = read(directory / "report.json")
     gaps = {}
+    checks = None
     if report["meta"]["profile"] == "DDR":
         plan = read(directory / "coverage.json")
         require("routes" in plan and "drives" in plan, "接入前请按网表填写 coverage.json 的 routes 和 drives")
         gaps = audit(report, plan)
+        checks = delivery_checks(plan,gaps)
         if gaps:
             require(report["meta"]["mode"] != "review" or
                     any(r["status"] in ("OPEN", "FAIL") for r in report["review"]),
                     "存在逐线缺口，请将报告列为 OPEN 或 FAIL 并写明依据")
     index = directory / "index.html"
     offline = directory / "offline.html"
-    for page in (index,offline):
+    entry = directory / "review.html"
+    for page in ([index,offline,entry] if checks is not None else [index,offline]):
         if page.exists():
             with page.open(encoding="utf-8-sig") as file:
                 header = file.read(2048)
             require("<title>SIPI · " in header, "拒绝覆盖其他网页 "+str(page))
-    html = live(report, index, FRAMEWORK)
-    snapshot = render(report)
+    html = live(report, index, FRAMEWORK, checks)
+    snapshot = render(report, checks)
     save(offline, snapshot)
     save(directory/"open.csv", index_gaps(report, gaps))
     save(index, html)
+    if checks is not None:
+        save(entry,'''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>SIPI · DDR 仿真审核</title>
+<meta http-equiv="refresh" content="0;url=index.html#ddr-review"></head>
+<body><a href="index.html#ddr-review">打开 DDR 仿真审核</a></body></html>
+''')
     if register and directory not in projects:
         save(REGISTRY, json.dumps([str(p) for p in [*projects,directory]], ensure_ascii=False, indent=2)+"\n")
     print(f"{directory} · {len(report['rows'])} 条 · OPEN {sum(map(len,gaps.values()))} 项 · index.html / offline.html")

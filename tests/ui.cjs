@@ -33,6 +33,7 @@ async function main(){
   });
   assert.deepEqual(errors,[]);
   if(process.argv.includes('--series')){
+   assert(await $('#inspectionNav').isHidden());
    assert.equal(await rows.count(),2);
    assert(await $('#signalPlot svg').isVisible());
    assert(await $('#metricList').isVisible());
@@ -46,6 +47,43 @@ async function main(){
    assert(await $('#deck').isHidden());
    assert(await $('#noRoute').isVisible());
    assert((await $('#verdict').innerText()).includes('OPEN'));
+  }else if(process.argv.includes('--review')){
+   await click('#inspectionNav');
+   assert(await $('#start').isHidden());
+   assert.equal(await $('#rvItems button').count(),14);
+   const status=(await $('#verdict').textContent()).split(' ').at(-1);
+   assert.match(await $('.rvTitle').innerText(),new RegExp(status));
+   await click('#rvSource');assert(await $('#rvGuide').isVisible());await key('Escape');
+   const records=$('#rvTable tbody tr');
+   for(let n=1;n<=14;n++){
+    await click('#rvItems [data-jump="'+n+'"]');
+    assert.match(page.url(),new RegExp('#ddr-review/'+String(n).padStart(3,'0')+'$'));
+    assert.doesNotMatch(await $('#rvWork').textContent(),/NaN|undefined|Infinity/);
+    const total=await records.count();
+    if(n===14)assert.equal(total,data.count);
+    if(!total)continue;
+    await click('#rvTable [data-column="0"]');
+    const first=$('#rvTable .rvGo').first(),identifier=(await first.getAttribute('title')).split(' · ')[0];
+    await first.click();await sync();
+    if(n!==3&&n!==4)assert.equal(await id(),identifier);
+    await click('#inspectionNav');assert.equal(await records.count(),total);
+    await $('#rvQuery').fill('NO_SUCH_RECORD_98765');assert.equal(await records.count(),0);
+    assert(await $('#rvExport').isDisabled());await click('#rvReset');assert.equal(await records.count(),total)
+   }
+   for(const sel of ['#rvExportAll','#rvExport']){
+    const next=page.waitForEvent('download');await click(sel);
+    const stream=await (await next).createReadStream(),chunks=[];
+    for await(const chunk of stream)chunks.push(chunk);
+    const csv=Buffer.concat(chunks).toString('utf8');
+    assert(csv.startsWith('\ufeff'));assert(csv.includes('DDR-014'));
+    if(sel==='#rvExportAll')assert.equal((csv.match(/"DDR-\d{3}"/g)||[]).length,14)
+   }
+   for(const width of [1440,1024,768,390,320]){
+    await page.setViewportSize({width,height:820});
+    assert(await $('#inspection').evaluate(el=>el.scrollWidth===el.clientWidth));
+   }
+   await $('#rvPick').selectOption('2');assert.match(page.url(),/#ddr-review\/002$/);
+   await click('#ddrHome');assert(await $('#start').isVisible());
   }else if(process.argv.includes('--walk')){
    await page.evaluate(()=>{
     const d=JSON.parse(document.getElementById('raw').textContent);

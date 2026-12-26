@@ -9,7 +9,7 @@
 <body class="pinned">
 <header><div class="bar bound">
  <a class="brand" href="#start"><svg viewBox="0 0 44 28" width="39" aria-hidden="true"><path d="M1 4 C15 4 18 24 28 24 L43 24 M1 24 C15 24 18 4 28 4 L43 4" fill="none" stroke="#56e2c4" stroke-width="3"/><path d="M1 14H43" stroke="white" stroke-dasharray="2 3"/></svg>SIPI<span>板级评审</span></a>
- <nav aria-label="仿真类别"><a id="ddrHome" class="active" aria-current="page" href="#start">DDR 仿真</a></nav>
+ <nav aria-label="仿真类别"><a id="ddrHome" class="active" aria-current="page" href="#start">DDR 仿真</a><a hidden id="inspectionNav" href="#ddr-review">DDR 仿真审核</a></nav>
  <div id="quickSwitch" hidden><a href="#summary" id="backFilter">↑ 01 筛选</a><button id="quickPrev" title="上一项" aria-label="上一项">‹</button><b id="quickLabel"></b><button id="quickNext" title="下一项" aria-label="下一项">›</button></div>
  <button class="headerBtn" id="sourceButton">数据与方法 ↗</button>
 </div></header>
@@ -166,6 +166,7 @@
  <footer>SIPI　 /　 <span id="reportId"></span>　 ·　 共享模板 v__VERSION__　　<span>本地文件 · 无需联网</span></footer>
  </div>
 </main>
+<section id="inspection" aria-label="DDR 仿真审核" hidden></section>
 <dialog id="method"><div class="dialogTitle"><h2>数据来源与判读方法</h2><button id="close" aria-label="关闭">×</button></div><div class="detailsbody" id="methodBody"></div></dialog>
 <div id="toast" role="status"></div>
 <script id="raw" type="application/json">__DATA__</script>

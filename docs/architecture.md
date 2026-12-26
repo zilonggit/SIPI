@@ -1,6 +1,6 @@
 # 共享架构与数据接入
 
-**SIPI v3.1 · 数据格式 schema 1**　[离线演示](../examples/DDR-demo.html) · [最小输入](../templates/report.json) · [完整数据生成示例](../examples/make_demo.py)
+**SIPI v3.2 · 数据格式 schema 1**　[离线演示](../examples/DDR-demo.html) · [最小输入](../templates/report.json) · [完整数据生成示例](../examples/make_demo.py)
 
 新项目只需编写从求解器导出文件到 `report.json` 的转换程序。网页统一使用本仓库的模板和生成器。这样更换板卡、层数、通道数和速率时，不必复制一份网页再逐处改数字。
 
@@ -13,6 +13,8 @@ flowchart LR
  E[web 共享源码] -->|publish| U[dist/sipi.js]
  E -->|build.py| D
  D --> L[index.html 项目入口]
+ D --> Q[review.html 审核入口]
+ Q -->|定位审核页| L
  U -->|本地加载| L
  D --> F[offline.html 交付快照]
  D --> O[open.csv]
@@ -23,8 +25,13 @@ flowchart LR
  G --> J[04 TDR]
  G --> K[05 S21]
  J -->|板级游标位置| I
- F --> L[06 证据与复核]
+ G --> R[06 证据与复核]
+ L --> V[DDR 仿真审核]
+ F --> V
+ V -->|定向回看| G
 ```
+
+**审核与仿真共用输入。** `web/evaluate.js` 从原始值计算 14 项结果，`web/inspection.js` 管理筛选、回看和导出，`web/inspection.css` 复用报告配色。06 和顶部状态引用同一次核算。详见[数据字段与规则](review-method.md)。独立应测清单经 `audit.py` 核对后才由 `sipi.py link` 绑定。保留 schema 1 兼容性，缺少扩展数据时说明缺口。
 
 ## 1. 接入步骤
 
@@ -105,7 +112,7 @@ python audit.py private/report.json --plan private/coverage.json --html private/
 
 ### 眼图与曲线
 
-v3.1 兼容 schema 1。接入 DDR 工程时先核对这些字段，再跑[验收](acceptance.md)。
+v3.2 兼容 schema 1。接入 DDR 工程时先核对这些字段，再跑[验收](acceptance.md)。
 
 | 字段 | 使用约定 |
 |---|---|

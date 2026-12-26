@@ -1,5 +1,7 @@
 # SIPI 报告维护约定
 
+- DDR 评价以[审核标准](docs/review-method.md)为准。保持“DDR 仿真”和“DDR 仿真审核”同级。更新判据时同步维护共享计算、边界测试和操作指南。工程初筛与硬限分开，复测同时列出持续、消除和新增风险。用 `node tests/evaluation.cjs` 和 `node tests/ui.cjs examples/DDR-demo.html --review` 验证。
+
 - 新增仿真报告时，先阅读 [DDR 仿真规范](docs/ddr-simulation.md)、[网页报告规范](docs/report.md) 和 [共享架构](docs/architecture.md)。通用项目复用页面框架，按项目定义专用指标与单位。
 - 用明确指定并确认版本的输入。缺少工程时保留假设与缺口，不自动搜索附近的 Vivado 工程。未经确认的工程不用于球位判定。
 - 每个启用的同步功能按物理线、方向、接收点和工况拆行，独立与多线结果配对。DQS、CK 成对激励，P、N 各有单端图并另存差分图。辅助事件有依据才标 NA。

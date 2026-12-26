@@ -1,5 +1,26 @@
 # 网页交付验收清单
 
+## 审核页验收
+
+- 顶部两个入口同级。检查 `#ddr-review/008` 直达地址控制，返回仿真再回审核保持筛选。合成数据有 32 个写 DQ、32 个读 DQ、8 个组、8 组 DQS、4 组 CK、8 个地址控制接收点和 212 条交付记录。P、N 在覆盖表按腿计，差分质量按对计。
+- 临时调低参考值或筛掉风险行不改变审核摘要。精确等于包含边界时通过该边界，严格边界相等时违规。低于参考但舍入后相等时仍保留低标记。不确定区间跨界时待核。已计预算不重复扣。
+- 缺清单、漏工况、缺独立对照、无扫描、没有连续沿、没有适用限值分别显示缺口。缺数据不得填零。检查筛选后导出的记录 ID、对照 ID、单位和接收端，摘要保留全部 14 项。
+- 工况对照在相同样本集合上检查“基线关注 = 持续 + 消除”和“当前关注 = 持续 + 新增”。在地址控制检查“各工况均风险”只计全部条件齐备且始终触发的接收点。用[评价规范](review-method.md)复核涉及读写、组、差分、TDR、S21 的回看位置。
+
+## 结果判读复核
+
+按[操作指南](ddr-evaluation.md)检查下列情形。数值仅用于 examples/demo.json 的 DEMO R1。实际项目按本项目可追溯的记录替换。
+
+| 操作 | 合格表现 |
+|---|---|
+| 选写 A0 DQ0、MEM1，切并排对比 | 多线 298 ps、190 mV，独立 302 ps、222 mV。Δ 为 −4 ps、−32 mV。与工程建议的差距另列，06 演示仍为 OPEN |
+| 读 A0 从单线切组 | 组窗口 301 ps，左界 DQ3、右界 DQ4、电压 DQ6。选中组内其他位不改变组结论 |
+| 切到 B0 A3、MEM3 | 参考为本地 CK，Δ 为 +43 ps、−6 mV。不得使用 DQ 建议作地址合规判定 |
+| 切到仅无源 RESET_N | 不残留上一行的眼图和裕量。未完成的功能检查不因无源曲线齐全而通过 |
+| 审核正式复核项 | 已知硬限违规保留 FAIL，缺项单列 OPEN。建议值恰好相等不算偏低，严格双门限余量等于零不满足。已扣除的预算不再扣 |
+
+## 交付检查
+
 建立新项目或更换数据转换程序时，用一条已知写通路、一条已知读通路、同组两位、一个多负载网络和一个缺测对象走完下表。保存浏览器版本、模板版本、数据版本和差异记录。
 
 | 检查 | 预期结果 |
@@ -54,6 +75,8 @@ node tests/ui.cjs build/starter.html --starter
 node tests/ui.cjs build/series.html --series
 node tests/ui.cjs examples/DDR-demo.html
 node tests/ui.cjs examples/DDR-demo.html --walk
+node tests/evaluation.cjs
+node tests/ui.cjs examples/DDR-demo.html --review
 node tests/shared.cjs
 ```
 
@@ -67,6 +90,7 @@ node tests/shared.cjs
 python sipi.py link private
 python audit.py private/report.json --plan private/coverage.json --html private/index.html
 python audit.py private/report.json --plan private/coverage.json --html private/offline.html
+node tests/ui.cjs private/index.html --review
 node tests/ui.cjs private/index.html --walk
 node tests/ui.cjs private/offline.html --walk
 ```
