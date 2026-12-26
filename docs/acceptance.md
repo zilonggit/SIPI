@@ -11,7 +11,7 @@
 | 01 尺寸 | 1920 × 1080、缩放 100% 下测表宽 ≥ 1700、正文 ≥ 18 CSS 像素。四行可见。A＋ 后测字号增大，恢复后选中项不变。 |
 | 01 联动 | ↑ ↓ 切换，选中行保持可见。02 至 05 标题、接收球位、方向、曲线、几何和 CSV 一同切换。缺数据时没有旧图残留。 |
 | 参考值 | 仿真值或实测值后跟同单位的参考列。调整初筛下限后只更新初筛及筛选计数，ps 和 UI 不重复计数，正式结论不变。 |
-| 02 | 同组 DQ 的波形 ID 分开，组叠加可恢复。差分两腿仅共享本对眼图。橙线保留，蓝色十字、A/B、ΔX、ΔY、重置、自动回放和全屏正常。 |
+| 02 | 同组 DQ 的波形 ID 分开，组叠加可恢复。差分两腿各自提供单端图，仅共享本对的差分图。橙线保留，蓝色十字、A/B、ΔX、ΔY、重置、自动回放和全屏正常。 |
 | 03 | 抽查 XY、层高、孔跨度、残桩、地孔与端口参考。缩放、换角度、厚度倍率和局部放大不改变测量长度。 |
 | 04 | 检查参考面、方向、探头和固定 Y 轴。板级 t = 0 映射发送焊球，t = 2τ 映射接收焊球。中点显示一半路径长度，换算 mil 正确。越界不定位，换行解除锁定。 |
 | 05 | 统一 Y 轴覆盖全频带。对照原频点、端口条件和发送边沿。缺边沿无阴影。导出 CSV 与所选记录一致。 |
@@ -30,11 +30,20 @@
 | 05 标频 | 用两个扫频点之间的标频检查图例、曲线点与 CSV 插值，并切到无源行。 | 原始频点不动，插值读数在显示舍入误差内，阴影随来源切换。 |
 | 06 归档 | 打开最终交付包中的 HTML，复核修订号、记录数与关键读数。 | 重建结果与交付网页一致，ZIP 与目录文件一致。列出尚缺的曲线、抽样工况和签核阻碍。 |
 
+## 跨项目一致性与逐线验收
+
+1. 按设计网表预先写明每个方向、接收端、功能和独立激励的计划。比较 `routes` 与 `drives`，即使条数相同，接收球位互换、缺失路径、功能变化或基线配错也应退回。预期缺测时保留带原因的记录及 OPEN。
+2. DQ 以外逐类切换。DM、DBI、ECC、ADDR、命令控制每个已启用方向和接收端均有独立波形。每对 CK、DQS 的 P、N 逐腿换图并核对差分图。按同一轨迹顺序核查 P−N，按每个输入和输出最多 1 mV 量化步长计，三者舍入总误差上限约 1.5 mV。不同采样或精度先统一导出并复核原始值。
+3. 对比图左多线、右独立，检查同参考、同门限、同量程、同接收器，差值为多线减独立。缺少一方或完全相同的两批波形须核实原始激励。仅无源、抽样、未配对均需明确显示。异步事件另查事件波形与指标。
+4. 同一份输入的共享入口与离线快照必须使用同一源码。不得调用项目自己的 UI 脚本。执行 `tests/shared.cjs` 在临时目录用两个不同标题的报告测试一次发布、双页刷新、快照冻结和批量导出。全部离线完成。
+5. `open.csv` 按记录、物理路径和端点定位自动发现的缺项。06 另列工具、数据来源、假设、硬件和设计风险。零自动缺项仍需审核适用性、模型与原始证据。
+
 ## 自动检查
 
 在仓库根目录执行。第一项使用 Python 标准库。浏览器测试使用已安装的 Node.js、Playwright 和 Chromium，生成网页和日常查看无需这些测试工具。使用本地 Chrome 时，可把环境变量 `CHROME_PATH` 指向浏览器可执行文件。
 
 ```sh
+python sipi.py publish
 python -m unittest discover -s tests
 python examples/make_demo.py
 python build.py examples/demo.json -o examples/DDR-demo.html
@@ -45,17 +54,23 @@ node tests/ui.cjs build/starter.html --starter
 node tests/ui.cjs build/series.html --series
 node tests/ui.cjs examples/DDR-demo.html
 node tests/ui.cjs examples/DDR-demo.html --walk
+node tests/shared.cjs
 ```
+
+若系统默认的 Python 不可用，可为共享回归测试设置环境变量 `PYTHON` 指向本机解释器。
 
 **实际项目**　参照[应测数量示例](../examples/coverage.json)建立项目自己的 `coverage.json`。从拓扑、功能使能和已批准工况分别计算物理路径总数 paths、组数 groups、独立图与叠加图总数 eyes、每个工况和功能的记录数 rowsByCase。不要从交付 JSON 自动复制计数作为验收依据。
 
 可在计划根对象增加 `"tdrByCase": {"Write": {"board": 32, "link": 32}}`。每个列入的工况按显示记录统计两类曲线，预期仅板级时将 link 置 0。数量不符时验收失败。另查两条曲线逐点相同、时间轴未覆盖封装末端的情况，按 OPEN 登记并追查。
 
 ```sh
-python audit.py private/report.json --plan private/coverage.json --html build/report.html
-node tests/ui.cjs build/report.html --walk
+python sipi.py link private
+python audit.py private/report.json --plan private/coverage.json --html private/index.html
+python audit.py private/report.json --plan private/coverage.json --html private/offline.html
+node tests/ui.cjs private/index.html --walk
+node tests/ui.cjs private/offline.html --walk
 ```
 
-`build.py --check` 只检查数据结构。数量或网页版本不符时 `audit.py` 返回 2。能一致重建时，它列出 DQ 读写、眼图、初筛、封装、双曲线和抽样缺口。普通模式允许保留 OPEN 交付阶段结果，`--strict` 遇到这些缺口返回 1。通过仍需人工核对网络身份、真实参考面、波形来源、非 DQ 覆盖与电气签核。PNG 的抽样程度需人工确认。
+`build.py --check` 只检查数据结构。数量或网页版本不符时 `audit.py` 返回 2。能一致重建时，它列出各信号的独立激励、单端与差分波形、DQ 读写、眼图、初筛、封装、双曲线和抽样缺口。普通模式允许保留 OPEN 交付阶段结果，`--strict` 遇到这些缺口返回 1。通过仍需人工核对网络身份、真实参考面、波形来源、非 DQ 覆盖与电气签核。PNG 的抽样程度需人工确认。
 
 默认测试按合成样例核对预期数量。已接入的 DDR 工程可用 `node tests/ui.cjs build/report.html --walk` 逐行切换并检查图片解码、通路联动和离线请求。每个组都提供叠加眼图时，独立眼图数加组数应等于总图数。测试不能证明工程与硬件相符，仍需按清单进行电气复核。

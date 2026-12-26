@@ -35,6 +35,11 @@
     </button>
    </div>
   </div>
+  <div id="excitation" hidden>
+   <div id="driveModes" class="seg" role="group" aria-label="激励方式"></div>
+   <div id="legMode" class="seg" role="group" aria-label="差分观测"><button data-leg="wire">单端 P / N</button><button data-leg="diff">差分 P − N</button></div>
+   <span class="minor" id="driveHint"></span>
+  </div>
   <div id="filters">
    <div id="scope" class="seg" role="group" aria-label="显示条数"><button data-scope="top" title="按当前指标取读取、写入各最差 2 项">最差 4 项</button><button data-scope="all">全部</button></div>
    <select id="rank" aria-label="最差项排序依据"><option value="time">窗口最窄优先</option><option value="volt">电压裕量最低优先</option></select>
@@ -61,6 +66,7 @@
   <div id="signalPlot" class="plot" hidden></div><div id="metricList" class="scrollbox" hidden></div>
   <div id="deck">
    <div id="eyeTop"><strong id="eyeNow"></strong><span id="eyeLabel"></span></div>
+   <div id="drivePair" hidden></div>
    <div id="eyeFrames"></div>
    <div id="eyeDelta" class="eyeDelta">
     <span id="eyeAction"></span><span id="eyeXY"></span>
@@ -156,7 +162,7 @@
   <details><summary>范围与局限</summary><div id="limitations" class="detailsbody"></div></details>
   <button id="methodLink" style="margin-top:14px">查看数据与方法 ↗</button>
  </section>
- <footer>SIPI　 /　 <span id="reportId"></span>　 ·　 共享模板 v2.2.1　　<span>本地文件 · 无需联网</span></footer>
+ <footer>SIPI　 /　 <span id="reportId"></span>　 ·　 共享模板 v__VERSION__　　<span>本地文件 · 无需联网</span></footer>
  </div>
 </main>
 <dialog id="method"><div class="dialogTitle"><h2>数据来源与判读方法</h2><button id="close" aria-label="关闭">×</button></div><div class="detailsbody" id="methodBody"></div></dialog>

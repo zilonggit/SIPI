@@ -11,7 +11,8 @@ async function main(){
  try{
   const ctx=await browser.newContext({offline:true,viewport:{width:1440,height:940}});
   const page=await ctx.newPage(),errors=[],external=[];
-  page.setDefaultTimeout(5000);
+  page.setDefaultTimeout(8000);
+  page.setDefaultNavigationTimeout(60000);
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,120))});
   page.on('request',r=>{if(!/^(file|blob|data):/.test(r.url()))external.push(r.url())});
@@ -54,6 +55,7 @@ async function main(){
    const seen=new Set();let count=0;
    for(const kind of await $('#signalKinds button').evaluateAll(nodes=>nodes.map(x=>x.dataset.bus))){
     await select(kind);
+    if(await $('#driveModes [data-drive=all]').isVisible())await click('[data-drive=all]');
     if(kind==='DQ'){
      assert.equal(await $('#refBtn').isVisible(),await page.evaluate(()=>window.showScreen));
      if(await $('#scope').isVisible())await click('[data-scope=all]');
@@ -65,7 +67,7 @@ async function main(){
       const current=get('eyes').dataset.row,im=get('eyeSurface')?.querySelector('img');
       const r=window.expected.get(current);
       if(!r||current!==row.querySelector('[data-id]').dataset.id||(r.role||r.route.kind)!==bus)throw Error('选行错误 '+current);
-      if(r.eye!==im?.dataset.eye)throw Error('眼图不符 '+current);
+      if((r.legEye||r.eye)!==im?.dataset.eye)throw Error('眼图不符 '+current);
       if(get('signalPlot').getBoundingClientRect().height>0)throw Error('附加曲线未折叠 '+current);
       const wantEdge=!!(r.s21&&!r.passive&&r.config.rise20to80Ps&&223.0383490548/r.config.rise20to80Ps>r.s21.ghz[0]);
       if(!!get('freq').querySelector('.edgeBand')!==wantEdge)throw Error('带宽阴影错误 '+current);
@@ -97,6 +99,12 @@ async function main(){
        }
       }
       if(im){await im.decode();ids.push(im.dataset.eye)}
+      if(r.legEye){
+       get('legMode').querySelector('[data-leg=diff]').click();
+       const diff=get('eyeSurface').querySelector('img');await diff.decode();
+       if(diff.dataset.eye!==r.eye)throw Error('差分图不符 '+current);
+       ids.push(diff.dataset.eye);get('legMode').querySelector('[data-leg=wire]').click()
+      }
       if(!['route','reflection','channel'].every(k=>get(k).dataset.row===current))throw Error(current);
      }
      return ids
@@ -113,6 +121,11 @@ async function main(){
    assert.equal(await $('#curveCounts').count(),1);
    assert.match(await $('#eyeFrames .eyeMeta').innerText(),/电压限制位/);
    const first=await id(),firstEye=await eye();
+   await click('[data-drive=solo]');assert.notEqual(await eye(),firstEye);
+   const independent=await eye();await click('[data-drive=pair]');await sync();
+   assert.deepEqual(await $('#drivePair img').evaluateAll(ims=>ims.map(im=>im.dataset.eye)),[firstEye,independent]);
+   assert(await $('#eyeDelta').isHidden());
+   await click('[data-drive=multi]');assert.equal(await id(),first);assert(await $('#eyeDelta').isVisible());
    const axis=()=>page.evaluate(()=>['tdr','freq'].map(id=>Array.from(document.getElementById(id).querySelectorAll('text[text-anchor=end]')).filter(t=>+t.getAttribute('x')<36).map(t=>t.textContent)));
    const limits=await axis();
    await $('#summaryTable').focus();await key('ArrowDown');await sync();
@@ -163,9 +176,14 @@ async function main(){
    const dl=await pending;assert(dl.suggestedFilename().endsWith('.csv'));
    const csv=require('node:fs').readFileSync(await dl.path(),'utf8');
    assert(csv.includes(await id())&&csv.includes('boardOhm')&&csv.includes('linkDb'));
-   for(const k of ['DM','DQS','ADDR','CMD','CK','AUX']){
+   for(const k of ['DM','DBI','DQS','ADDR','CMD','CK','AUX']){
     await select(k);await sync();assert.equal(await $('#deck').isVisible(),k!=='AUX');
-    assert.equal(await $('#tdr svg').count(),0);
+    assert.equal(await $('#tdr svg').count(),1);
+    if(k!=='AUX'){
+     const base=await eye();await click('[data-drive=pair]');assert.equal(await $('#drivePair img').count(),2);
+     await click('[data-drive=solo]');assert.notEqual(await eye(),base);await sync();
+     await click('[data-drive=multi]');assert.equal(await eye(),base)
+    }
     if(k==='ADDR'){
      await $('#findPath').fill('A3');assert.equal(await rows.count(),2);
      assert.match(await $('#eyeLabel').innerText(),/520 \/ 680 mV/);

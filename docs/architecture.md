@@ -1,6 +1,6 @@
 # 共享架构与数据接入
 
-**SIPI v2.2.1 · 数据格式 schema 1**　[离线演示](../examples/DDR-demo.html) · [最小输入](../templates/report.json) · [完整数据生成示例](../examples/make_demo.py)
+**SIPI v3.0 · 数据格式 schema 1**　[离线演示](../examples/DDR-demo.html) · [最小输入](../templates/report.json) · [完整数据生成示例](../examples/make_demo.py)
 
 新项目只需编写从求解器导出文件到 `report.json` 的转换程序。网页统一使用本仓库的模板和生成器。这样更换板卡、层数、通道数和速率时，不必复制一份网页再逐处改数字。
 
@@ -8,10 +8,16 @@
 flowchart LR
  A[受控仿真或测量结果] --> B[项目转换程序]
  B --> C[report.json]
- C --> D[build.py 校验与打包]
- E[web 共享模板] --> D
- D --> F[离线 report.html]
- F --> G[01 选择记录]
+ C --> D[sipi.py link]
+ P[coverage.json 应测清单] --> D
+ E[web 共享源码] -->|publish| U[dist/sipi.js]
+ E -->|build.py| D
+ D --> L[index.html 项目入口]
+ U -->|本地加载| L
+ D --> F[offline.html 交付快照]
+ D --> O[open.csv]
+ L --> G[01 选择记录]
+ F --> G
  G --> H[02 眼图或通用曲线]
  G --> I[03 三维]
  G --> J[04 TDR]
@@ -28,11 +34,27 @@ flowchart LR
 
 ```sh
 python build.py private/report.json --check
-python build.py private/report.json -o build/report.html
-python audit.py private/report.json --plan private/coverage.json --html build/report.html
+python sipi.py link private
+python audit.py private/report.json --plan private/coverage.json --html private/index.html
+python audit.py private/report.json --plan private/coverage.json --html private/offline.html
 ```
 
 4. 对照[验收清单](acceptance.md)复查。交付 HTML、摘要、CSV 和允许交付的证据。网页包含嵌入数据，按原始结果相同的权限管理。仅可公开共享模板与合成演示。
+
+### 一处维护、多项目加载
+
+[sipi.py](../sipi.py) 管理本机已登记目录。修改数据只需对目标项目执行 `link`。修改界面只需在仓库中维护 `web/` 并执行一次 `python sipi.py publish`，刷新引用该仓库的 `index.html`。共享文件仅含界面，采用临时文件写完后替换。每个入口内嵌本项目的数据副本，按相对路径引用框架，跨盘时使用 file URI。日常查看不读取项目目录中的其他文件、不启服务、不发网络请求。目录相对位置变化时重新 `link`。
+
+| 命令 | 职责 |
+|---|---|
+| `python sipi.py init DIR` | 新建含合成数据的接入样例，拒绝覆盖非空目录 |
+| `python sipi.py link DIR` | 读取该目录的输入，校验后生成共享入口、自包含快照、缺口 CSV，并登记路径 |
+| `python sipi.py publish` | 用同一套 HTML、CSS 和 JS 打包不含项目数据的公共界面到 `dist/sipi.js`，所有入口刷新生效 |
+| `python sipi.py list`、`python sipi.py unlink DIR` | 列出目录或取消批量重建登记。移除登记后现有共享入口仍会加载框架 |
+| `python sipi.py refresh` | 从已登记目录的最新 JSON 重新生成入口和交付快照。已发送的副本或压缩包无需改动 |
+| `python build.py INPUT -o OUT.html` | 保留原来的单文件打包接口，适合历史数据和临时预览。单独执行不会建立共享引用 |
+
+登记表 `private/projects.json` 仅留本机。共享代码和演示可提交 Git，真实输入、登记表、快照、截图一律留在受控位置。历史页面必须先转换数据并接入。发布完成后分发仓库新版本，其他电脑更新本地仓库才能看到改版。需要冻结版时保存 `offline.html` 及校验值。旧快照以对应发布版本复核。
 
 ## 2. JSON 字段速查
 
@@ -54,6 +76,23 @@ python audit.py private/report.json --plan private/coverage.json --html build/re
 
 `case` 对应工况 ID。CSV 的 READ、WRITE 分别映射为 Read 和 Write。固定用 A 端保存控制器球位，B 端保存器件球位，不要随读写倒置几何。不同 Rank、方向、ODT、样本、工艺角或仪器参考条件要分工况 ID。类型优先使用 DQ、DM、DBI、DQS、ADDR、CMD、CK、AUX、ECC。未激励功能不生成假眼图。
 
+### DDR 逐线工况
+
+`cases` 中每个工况保留方向、设置、依据和边沿。新接入项目另填 `drive`。同一对照的 `conditions` 使用相同非空条件编号，记录对应的模型、PVT、端接、码型、参考和时基。独立与多线采用可区分的求解证据。以下仅为两个工况的片段。
+
+```json
+{
+  "W": {"direction":"Write","drive":"multi","conditions":"W-TYP-01","settings":"同字节及 DQS","evidence":"batch-w"},
+  "WS": {"direction":"Write","drive":"solo","soloOf":"W","conditions":"W-TYP-01","settings":"目标及必要参考","evidence":"batch-ws"}
+}
+```
+
+- `multi` 为同步基线，`solo` 为独立激励。同一物理路径的 `soloOf` 回指基线工况。由路径、接收端、基线、功能及极性确定唯一配对。不同独立批次可覆盖同一基线的不同通路。组叠加只来自同时激励的一批。
+- `variant` 单列其他专项工况。纯无源工况用 `passive`，行上填写 `passive: true` 与 `note`，禁填功能眼图。仅对已确认不适用的 AUX 行填有依据的 `naReason`，其余保留 OPEN。
+- DM、DBI 共用几何时设置每行 `role`。同步单端线每条记录使用自己的 `eye`、`windowPs` 和 `marginMv`。差分记录用 `leg` 指定 P 或 N，用 `legEye` 指向该腿单端波形，`pair` 和 `eye` 指向同对及同端的 P−N 结果。三图的时基、相位和轨迹顺序一致。差分过零、脉宽和共模等放入 `metrics`。
+- 复核计划见 [coverage.json](../examples/coverage.json)。`routes` 用路径 ID 索引 `signal, side, group, a, b, cases`，其中 `cases` 映射工况 ID 到功能。另用 `drives` 将工况映射到 `multi`、`solo:W`、`variant` 或 `passive` 等实际值。清单由设计输入独立生成。若未求解，仍按应测清单保留通路、行和原因。
+- 旧版 schema 1 可用单文件接口预览。缺少逐线清单或功能证据的旧版报告须补齐后才可按完整交付验收。其他仿真按专项 profile 接入，保留共享入口和公共联动逻辑。
+
 ### 路径与几何
 
 | 字段 | 约定 |
@@ -66,7 +105,7 @@ python audit.py private/report.json --plan private/coverage.json --html build/re
 
 ### 眼图与曲线
 
-v2.2.1 兼容 schema 1。接入 DDR 工程时先核对这些字段，再跑[验收](acceptance.md)。
+v3.0 兼容 schema 1。接入 DDR 工程时先核对这些字段，再跑[验收](acceptance.md)。
 
 | 字段 | 使用约定 |
 |---|---|
@@ -79,8 +118,8 @@ v2.2.1 兼容 schema 1。接入 DDR 工程时先核对这些字段，再跑[验�
 
 设置 DQ 初筛依据后才开放参考值调整。四个量需分别接入，即 `tdr.boardOhm`、`tdr.linkOhm`、`s21.db`、`s21.linkDb`。有原始 50 Ω 扫频数据时保留原件。只有参考面、时间及负载条件可对比时才传入同图曲线。缺项用复核记录说明。不要用 0、复制曲线或换标签补齐。
 
-- **单线**　每条 DQ 每方向独立绑定 eye。windowPs 和 marginMv 成对提供。组窗口由转换程序按同一参考求交集，不能复制最窄单线。组左右界和最差电压可来自不同位。组切换单线仅更新当前定位，不改变组指标。
-- **差分**　同对 P/N 两行标相同 pair 和 eye，保持同工况、同接收器、同一组。差分 P−N 取 0 mV 参考，三维几何分别提供。
+- **单线**　每条启用的同步单端线每方向、每接收端和工况独立绑定 eye。windowPs 和 marginMv 成对提供。组窗口由转换程序按同一参考求交集，不能复制最窄单线。组左右界和最差电压可来自不同位。组切换单线仅更新当前定位，不改变组指标。
+- **差分**　同对 P/N 两行各有不同 legEye，标相同 pair 和差分 eye，保持同工况、同接收器、同一组。差分 P−N 取 0 mV 参考，三维几何分别提供。
 - **眼图数据**　ref、uiPs、minMv、maxMv、phasePs、vrefMv、intervals 依次记录采样参考、周期、纵轴两端、采样相位、门限和有效 UI 数。tracesMv 为已对齐的多条电压数组，每条等间距覆盖 −0.75 到 +0.75 UI。也可提供 png 字段，内容为不含前缀的 Base64 PNG，880×386 像素，画图区左上 (74.5,32.5)，右下 (849.5,331.5)，图中包含原参考虚线。仅用一种方式。其他图片需先校准坐标，禁止直接拉伸套用。
 - **tdr**　timePs 严格递增且包含入射前后范围，boardOhm 和 linkOhm 至少一条，均与时间等长。refOhm 是探头阻抗，stepPs 是等效阶跃 10%–90% 时间。只有板级曲线、几何和延时齐全才给出定位。两探测面各自以入射为零点。可加 `load` 文本描述接收负载或端接网络，`multiDrop` 布尔值表示多接收点共用发送端反射。按选中分支记录几何和延时。
 - **tdr.method**　可选文本。在 04 的折叠说明中给出频率范围、阶跃处理、采样步长、封装计算和模型边界。CSV 保留探头、负载、参考面和阶跃时间。
@@ -96,6 +135,7 @@ v2.2.1 兼容 schema 1。接入 DDR 工程时先核对这些字段，再跑[验�
 | [audit.py](../audit.py) | 比对独立数量计划、交付 JSON 和模板重建页面，列出 DQ 对照缺口及轨迹抽样提示。 |
 | [shell.html](../web/shell.html)、[style.css](../web/style.css)、[filters.css](../web/filters.css)、[bus.css](../web/bus.css)、[shared.css](../web/shared.css)、[sizing.css](../web/sizing.css) | 单一页面框架、配色、尺寸、固定表格、折叠区和窄屏响应。 |
 | [core.js](../web/core.js)、[selection.js](../web/selection.js)、[menu.js](../web/menu.js) | 标准化、筛选、排名和单一选择状态。所有入口汇入 selectRow，子图只读取 current 和 sel。 |
+| [drive.js](../web/drive.js)、[drive.css](../web/drive.css) | 01 激励筛选、逐线与成对观测、并排差值及 06 覆盖统计。 |
 | [eyes.js](../web/eyes.js)、[ruler.js](../web/ruler.js) | 波形、参考线、像素到工程单位换算、A/B 游标。 |
 | [board.js](../web/board.js)、[locator.js](../web/locator.js) | Canvas 投影、过孔、地孔、路径累计弧长与板级游标。 |
 | [plot.js](../web/plot.js)、[channels.js](../web/channels.js) | SVG 曲线、全局刻度、频带、悬停、对比与 CSV。 |

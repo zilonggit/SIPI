@@ -1,4 +1,5 @@
 """Create deterministic UI fixtures. No measurement, board file or solver is used."""
+import copy
 import json
 import math
 import random
@@ -28,10 +29,13 @@ def demo():
     }
     for mode in ("Read", "Write", "CA", "Clock", "Static"):
         c = {"direction": mode, "settings": "示例假设 · 典型条件", "evidence": "DEMO-" + mode}
-        if mode in ("Read", "Write"):
+        if mode != "Static":
             c.update(settings="示例接收端 40 Ω · 典型条件", rise20to80Ps=72 if mode == "Read" else 90,
                      edgeSource="示例发送端 · 20%–80% 上升沿")
+        c.update(drive="passive" if mode == "Static" else "multi", conditions="DEMO-"+mode)
         d["cases"][mode] = c
+        if mode != "Static":
+            d["cases"][mode+"Solo"] = dict(c, drive="solo", soloOf=mode, evidence="DEMO-Independent-"+mode)
 
     def path(side, group, kind, name, idx, chip):
         k = f"{group}-{name}-{chip}"
@@ -79,24 +83,36 @@ def demo():
         rid = mode+"-"+k
         r = {"id": rid, "path": k, "case": mode}
         d["rows"].append(r)
-        if mode == "Static":
-            r["note"] = "仅演示无源几何，未模拟翻转。"
-            return r
+        base = mode.removesuffix("Solo")
+        if p["kind"] == "DM":
+            r["role"] = "DM" if base == "Write" else "DBI"
         diff = p["kind"] in ("DQS", "CK")
-        ca = mode == "CA"
+        ca = base == "CA"
         win = (660 if ca else 298)+seed*13 % 85
         mv = (420 if diff else 120 if ca else 190)+seed*29 % 95
         r.update(windowPs=win, marginMv=mv)
         if pair:
+            del r["windowPs"], r["marginMv"]
             r["pair"] = pair
+            r["leg"] = p["signal"][-1]
+            r["legEye"] = rid+"-leg"
             r["metrics"] = [dict(label="过零峰峰值", unit="ps", value=round(2+seed*.05, 2),
                                  reference="待确认", source="示例，无正式限值")]
         key = mode+"-"+pair if pair else rid
         r["eye"] = eye(key, seed, p["kind"], win, mv)
         if ca:
             d["eyes"][key].update(decisionMv=[520, 680], decisionSource="演示双门限")
-        if p["kind"] != "DQ":
-            return r
+        if pair:
+            sign = 1 if r["leg"] == "P" else -1
+            e = d["eyes"][key]
+            traces = [[round(600+sign*v*.5, 1) for v in curve] for curve in e["tracesMv"]]
+            d["eyes"][r["legEye"]] = dict(e, tracesMv=traces, ref="示例单端 "+r["leg"], vrefMv=600, minMv=0, maxMv=1450)
+        if base == "Static":
+            d["eyes"].pop(key)
+            for field in ("eye", "windowPs", "marginMv"):
+                del r[field]
+            r.update(passive=True, note="示例仅观察静态线无源特性。", naReason="演示方案指定该脚固定电平，无功能切换")
+        seed %= 1000
         tau = p["delayPs"]
         time = list(range(-250, 1601, 10))
         def pulse(t, center, width):
@@ -127,7 +143,9 @@ def demo():
             d["groups"].append(dict(id=key, members=[r["id"] for r in rows], left=[left["id"]],
                               right=[right["id"]], weak=weak["id"], eye=key,
                               windowPs=left["windowPs"]-7, marginMv=weak["marginMv"]))
-        observe(path(side, g, "DM", "DM"+g[-1], 40+i, chip), "Write", 46+i)
+        shared = path(side, g, "DM", "DM"+g[-1], 40+i, chip)
+        observe(shared, "Write", 46+i)
+        observe(shared, "Read", 66+i)
         for kind, modes in (("DQS", ["Write", "Read"]), ("CK", ["Clock"])):
             for leg in ("P", "N"):
                 k = path(side, g, kind, kind+"_"+leg, 60+i*4+(leg=="N")+2*(kind=="CK"), chip)
@@ -138,6 +156,15 @@ def demo():
             if name == "A13":
                 d["paths"][k]["a"] = "TX.BA38"
             observe(k, "Static" if kind=="AUX" else "CA", 90+i*3+j)
+    for row in list(d["rows"]):
+        if row.get("passive"):
+            continue
+        key = row["case"]+"-"+row.get("pair", row["path"])
+        seed = 1000+sum((i+1)*ord(c) for i,c in enumerate(key)) % 980
+        obs = observe(row["path"], row["case"]+"Solo", seed, row.get("pair"))
+        for field in ("tdr","s21","series"):
+            if field in row:
+                obs[field] = copy.deepcopy(row[field])
     return d
 
 

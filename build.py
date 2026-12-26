@@ -3,13 +3,17 @@ import argparse
 import base64
 import json
 import math
+import os
 import re
 import struct
+from urllib.parse import quote
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parent / "web"
-SCRIPTS = "core selection menu ruler eyes board locator plot channels runtime".split()
-STYLES = "style filters bus shared sizing".split()
+VERSION = "3.0"
+FRAMEWORK = WEB.parent / "dist" / "sipi.js"
+SCRIPTS = "core drive selection menu ruler eyes board locator plot channels runtime".split()
+STYLES = "style filters bus shared sizing drive".split()
 STATES = ("FAIL", "OPEN", "PASS", "NA")
 
 
@@ -167,6 +171,17 @@ def validate(d):
         check_path(p, stack, k)
     for k, c in d["cases"].items():
         fields(c, "direction settings evidence", k)
+        if "drive" in c:
+            require(c["drive"] in ("solo", "multi", "variant", "passive"), k + ".drive")
+        if c.get("drive") == "solo":
+            fields(c, "soloOf conditions", k)
+            ref = d["cases"].get(c["soloOf"], {})
+            require(ref.get("drive") == "multi" and all(c.get(i)==ref.get(i)
+                    for i in ("direction", "conditions", "rise20to80Ps"))
+                    and c.get("reverse", c["direction"]=="Read")==ref.get("reverse", ref.get("direction")=="Read"),
+                    k + " 两种激励须使用同方向、同参考条件的基线")
+        else:
+            require("soloOf" not in c, k + " 只有独立激励工况可填写 soloOf")
         if "reverse" in c:
             require(type(c["reverse"]) is bool, k)
             if c["direction"] in ("Read", "Write"):
@@ -179,6 +194,7 @@ def validate(d):
     require(isinstance(d["rows"], list) and d["rows"], "无通路")
     rows, observed, eyes_used, grouped = {}, set(), {}, set()
     paired = set()
+    legs, comparisons = set(), set()
     for r in d["rows"]:
         fields(r, "id path case", "rows")
         k = r["id"]
@@ -187,11 +203,28 @@ def validate(d):
         observed.add((r["case"], r["path"]))
         p = d["paths"][r["path"]]
         c = d["cases"][r["case"]]
+        if c.get("drive")=="passive":
+            require(r.get("passive") is True, k+" 无源工况须注明 passive")
+        if c.get("drive") in ("solo","multi"):
+            require(not r.get("passive"), k+" 无源数据不能充当激励结果")
+        if "soloOf" in c:
+            key = (r["path"], c["soloOf"])
+            require(key not in comparisons, k + " 单线对照重复")
+            comparisons.add(key)
+        if "legEye" in r or "leg" in r:
+            require(p["kind"] in ("DQS","CK") and r.get("leg") in ("P","N") and
+                    text(r.get("pair")) and "eye" in r, k+" 单端图需绑定差分对及 P/N")
+            if "legEye" in r:
+                leg = r["legEye"]
+                require(leg in d.get("eyes",{}) and leg not in legs, k+" 单端图缺失或复用")
+                legs.add(leg)
         if "role" in r:
             require(p["kind"] in ("DM", "DBI") and r["role"] in ("DM", "DBI"),
                     k + " role 只用于区分同一条线的 DM / DBI 功能")
             require(c["direction"] in ("Read", "Write") and
                     (r["role"] != "DM" or c["direction"] == "Write"), k + " DM 只适用于写")
+        if "naReason" in r:
+            require(r.get("passive") and p["kind"]=="AUX" and text(r["naReason"]), k+" NA 须有辅助线不适用依据")
         if "passive" in r:
             require(type(r["passive"]) is bool, k + ".passive")
             if r["passive"]:
@@ -240,7 +273,8 @@ def validate(d):
                 other = eyes_used[e]
                 q = d["paths"][other["path"]]
                 require(r["case"] == other["case"] and p["kind"] == q["kind"] and
-                        p["kind"] != "DQ" and text(r.get("pair")) and r["pair"] == other.get("pair")
+                        p["kind"] in ("DQS","CK") and text(r.get("pair")) and r["pair"] == other.get("pair")
+                        and (not (r.get("leg") or other.get("leg")) or {r.get("leg"),other.get("leg")}=={"P","N"})
                         and p["side"] == q["side"] and p["group"] == q["group"]
                         and p["b"].split(".")[0] == q["b"].split(".")[0], k + " 不允许复用其他通路眼图")
             eyes_used[e] = r
@@ -251,6 +285,7 @@ def validate(d):
         fields(g, "id", "groups")
         ids = g["members"]
         require(ids and not grouped.intersection(ids) and len(ids) == len(set(ids)), g["id"])
+        require(d["cases"][rows[ids[0]]["case"]].get("drive") != "solo",g["id"]+" 独立激励不能合成同步组眼图")
         grouped.update(ids)
         require(g["id"] not in rows, g["id"])
         first = rows[ids[0]]
@@ -278,21 +313,62 @@ def validate(d):
             require("eye" in r or text(r.get("note")), k + " 眼图缺失时请注明原因")
         if not any(r.get(name) for name in ("eye", "s21", "tdr", "metrics", "note", "series")):
             raise ValueError(k + " 请说明缺测原因")
-    require(set(eyes_used) == set(d.get("eyes", {})), "存在未被引用的眼图")
+    require(not legs.intersection(eyes_used), "单端图与差分图不能共用 ID")
+    require(set(eyes_used) | legs == set(d.get("eyes", {})), "存在未被引用的眼图")
+    for r in d["rows"]:
+        if "legEye" in r:
+            a,b=(d["eyes"][r[key]] for key in ("eye","legEye"))
+            require(all(a[key]==b[key] for key in ("intervals","phasePs","uiPs")),r["id"]+" P/N 与差分参考时间不一致")
     require(set(d["paths"]) == {r["path"] for r in d["rows"]}, "每条路径需有结果或缺口记录")
     require(set(d["cases"]) == {r["case"] for r in d["rows"]}, "每个工况需有结果或缺口记录")
     return d
 
 
-def render(d):
-    validate(d)
+def components():
     def read(file):
         return (WEB / file).read_text(encoding="utf-8")
     css = "\n".join(read(name + ".css") for name in STYLES)
     js = "\n".join(read(name + ".js") for name in SCRIPTS)
-    payload = json.dumps(d, ensure_ascii=False, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
-    shell = read("shell.html").replace("/*CSS*/", css).replace("/*JS*/", "(()=>{\n'use strict';\n" + js + "\n})();")
-    return shell.replace("__DATA__", payload)
+    return read("shell.html").replace("__VERSION__",VERSION), css, "(()=>{\n'use strict';\n"+js+"\n})();"
+
+
+def payload(d):
+    validate(d)
+    return json.dumps(d, ensure_ascii=False, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
+
+
+def render(d):
+    shell,css,js=components()
+    return shell.replace("/*CSS*/",css).replace("/*JS*/",js).replace("__DATA__",payload(d))
+
+
+def bundle():
+    """Build the sole local UI asset from the same shell as the portable export."""
+    shell,css,js=components()
+    ui=shell.split('<body class="pinned">',1)[1].split('<script id="raw"',1)[0]
+    require('id="summaryTable"' in ui and '__DATA__' not in ui,'共享页面插槽错误')
+    return (f"// SIPI {VERSION} · generated by sipi.py publish · no project data\n"
+            "(()=>{\n'use strict';\nconst style=document.createElement('style');\n"
+            "style.textContent="+json.dumps(css,ensure_ascii=False)+";document.head.append(style);\n"
+            "document.getElementById('loading').remove();document.body.className='pinned';\n"
+            "document.body.insertAdjacentHTML('afterbegin',"+json.dumps(ui,ensure_ascii=False)+");\n"
+            +js+"\n})();\n")
+
+
+def live(d, target, framework=FRAMEWORK):
+    """No server or fetch. The project carries JSON and one local script reference."""
+    try:
+        src=quote(Path(os.path.relpath(framework.resolve(),target.resolve().parent)).as_posix(),safe="/.")
+    except ValueError:  # Separate Windows drives.
+        src=framework.resolve().as_uri()
+    return f"""<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src file:; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>SIPI · 本地共享评审</title></head><body>
+<p id="loading">正在载入共享框架。如果无法载入，请打开同目录的 <a href="offline.html">离线快照</a>。</p>
+<script id="raw" type="application/json">{payload(d)}</script>
+<script src="{src}"></script></body></html>
+"""
 
 
 def main():

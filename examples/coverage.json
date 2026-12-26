@@ -1,12 +1,845 @@
 {
   "paths": 64,
   "groups": 8,
-  "eyes": 96,
+  "eyes": 240,
   "rowsByCase": {
-    "Write": {"DQ": 32, "DQS": 8, "DM": 4},
-    "Read": {"DQ": 32, "DQS": 8},
-    "Clock": {"CK": 8},
-    "CA": {"ADDR": 4, "CMD": 4},
-    "Static": {"AUX": 4}
+    "Write": {
+      "DQ": 32,
+      "DM": 4,
+      "DQS": 8
+    },
+    "Read": {
+      "DQ": 32,
+      "DBI": 4,
+      "DQS": 8
+    },
+    "Clock": {
+      "CK": 8
+    },
+    "CA": {
+      "ADDR": 4,
+      "CMD": 4
+    },
+    "Static": {
+      "AUX": 4
+    },
+    "WriteSolo": {
+      "DQ": 32,
+      "DM": 4,
+      "DQS": 8
+    },
+    "ReadSolo": {
+      "DQ": 32,
+      "DBI": 4,
+      "DQS": 8
+    },
+    "ClockSolo": {
+      "CK": 8
+    },
+    "CASolo": {
+      "ADDR": 4,
+      "CMD": 4
+    }
+  },
+  "routes": {
+    "A0-DQ0-MEM1": {
+      "side": "A",
+      "group": "A0",
+      "signal": "DQ0",
+      "a": "TX.A1",
+      "b": "MEM1.P1",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "A0-DQ1-MEM1": {
+      "side": "A",
+      "group": "A0",
+      "signal": "DQ1",
+      "a": "TX.A2",
+      "b": "MEM1.P2",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "A0-DQ2-MEM1": {
+      "side": "A",
+      "group": "A0",
+      "signal": "DQ2",
+      "a": "TX.A3",
+      "b": "MEM1.P3",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "A0-DQ3-MEM1": {
+      "side": "A",
+      "group": "A0",
+      "signal": "DQ3",
+      "a": "TX.A4",
+      "b": "MEM1.P4",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "A0-DQ4-MEM1": {
+      "side": "A",
+      "group": "A0",
+      "signal": "DQ4",
+      "a": "TX.A5",
+      "b": "MEM1.P5",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "A0-DQ5-MEM1": {
+      "side": "A",
+      "group": "A0",
+      "signal": "DQ5",
+      "a": "TX.A6",
+      "b": "MEM1.P6",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "A0-DQ6-MEM1": {
+      "side": "A",
+      "group": "A0",
+      "signal": "DQ6",
+      "a": "TX.A7",
+      "b": "MEM1.P7",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "A0-DQ7-MEM1": {
+      "side": "A",
+      "group": "A0",
+      "signal": "DQ7",
+      "a": "TX.A8",
+      "b": "MEM1.P8",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "A0-DM0-MEM1": {
+      "side": "A",
+      "group": "A0",
+      "signal": "DM0",
+      "a": "TX.A41",
+      "b": "MEM1.P41",
+      "cases": {
+        "Write": "DM",
+        "Read": "DBI",
+        "WriteSolo": "DM",
+        "ReadSolo": "DBI"
+      }
+    },
+    "A0-DQS_P-MEM1": {
+      "side": "A",
+      "group": "A0",
+      "signal": "DQS_P",
+      "a": "TX.A61",
+      "b": "MEM1.P61",
+      "cases": {
+        "Write": "DQS",
+        "Read": "DQS",
+        "WriteSolo": "DQS",
+        "ReadSolo": "DQS"
+      }
+    },
+    "A0-DQS_N-MEM1": {
+      "side": "A",
+      "group": "A0",
+      "signal": "DQS_N",
+      "a": "TX.A62",
+      "b": "MEM1.P62",
+      "cases": {
+        "Write": "DQS",
+        "Read": "DQS",
+        "WriteSolo": "DQS",
+        "ReadSolo": "DQS"
+      }
+    },
+    "A0-CK_P-MEM1": {
+      "side": "A",
+      "group": "A0",
+      "signal": "CK_P",
+      "a": "TX.A63",
+      "b": "MEM1.P63",
+      "cases": {
+        "Clock": "CK",
+        "ClockSolo": "CK"
+      }
+    },
+    "A0-CK_N-MEM1": {
+      "side": "A",
+      "group": "A0",
+      "signal": "CK_N",
+      "a": "TX.A64",
+      "b": "MEM1.P64",
+      "cases": {
+        "Clock": "CK",
+        "ClockSolo": "CK"
+      }
+    },
+    "A0-A3-MEM1": {
+      "side": "A",
+      "group": "A0",
+      "signal": "A3",
+      "a": "TX.A85",
+      "b": "MEM1.P85",
+      "cases": {
+        "CA": "ADDR",
+        "CASolo": "ADDR"
+      }
+    },
+    "A0-ACT_N-MEM1": {
+      "side": "A",
+      "group": "A0",
+      "signal": "ACT_N",
+      "a": "TX.A86",
+      "b": "MEM1.P86",
+      "cases": {
+        "CA": "CMD",
+        "CASolo": "CMD"
+      }
+    },
+    "A0-RESET_N-MEM1": {
+      "side": "A",
+      "group": "A0",
+      "signal": "RESET_N",
+      "a": "TX.A87",
+      "b": "MEM1.P87",
+      "cases": {
+        "Static": "AUX"
+      }
+    },
+    "A1-DQ8-MEM2": {
+      "side": "A",
+      "group": "A1",
+      "signal": "DQ8",
+      "a": "TX.A9",
+      "b": "MEM2.P9",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "A1-DQ9-MEM2": {
+      "side": "A",
+      "group": "A1",
+      "signal": "DQ9",
+      "a": "TX.A10",
+      "b": "MEM2.P10",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "A1-DQ10-MEM2": {
+      "side": "A",
+      "group": "A1",
+      "signal": "DQ10",
+      "a": "TX.A11",
+      "b": "MEM2.P11",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "A1-DQ11-MEM2": {
+      "side": "A",
+      "group": "A1",
+      "signal": "DQ11",
+      "a": "TX.A12",
+      "b": "MEM2.P12",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "A1-DQ12-MEM2": {
+      "side": "A",
+      "group": "A1",
+      "signal": "DQ12",
+      "a": "TX.A13",
+      "b": "MEM2.P13",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "A1-DQ13-MEM2": {
+      "side": "A",
+      "group": "A1",
+      "signal": "DQ13",
+      "a": "TX.A14",
+      "b": "MEM2.P14",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "A1-DQ14-MEM2": {
+      "side": "A",
+      "group": "A1",
+      "signal": "DQ14",
+      "a": "TX.A15",
+      "b": "MEM2.P15",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "A1-DQ15-MEM2": {
+      "side": "A",
+      "group": "A1",
+      "signal": "DQ15",
+      "a": "TX.A16",
+      "b": "MEM2.P16",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "A1-DM1-MEM2": {
+      "side": "A",
+      "group": "A1",
+      "signal": "DM1",
+      "a": "TX.A42",
+      "b": "MEM2.P42",
+      "cases": {
+        "Write": "DM",
+        "Read": "DBI",
+        "WriteSolo": "DM",
+        "ReadSolo": "DBI"
+      }
+    },
+    "A1-DQS_P-MEM2": {
+      "side": "A",
+      "group": "A1",
+      "signal": "DQS_P",
+      "a": "TX.A65",
+      "b": "MEM2.P65",
+      "cases": {
+        "Write": "DQS",
+        "Read": "DQS",
+        "WriteSolo": "DQS",
+        "ReadSolo": "DQS"
+      }
+    },
+    "A1-DQS_N-MEM2": {
+      "side": "A",
+      "group": "A1",
+      "signal": "DQS_N",
+      "a": "TX.A66",
+      "b": "MEM2.P66",
+      "cases": {
+        "Write": "DQS",
+        "Read": "DQS",
+        "WriteSolo": "DQS",
+        "ReadSolo": "DQS"
+      }
+    },
+    "A1-CK_P-MEM2": {
+      "side": "A",
+      "group": "A1",
+      "signal": "CK_P",
+      "a": "TX.A67",
+      "b": "MEM2.P67",
+      "cases": {
+        "Clock": "CK",
+        "ClockSolo": "CK"
+      }
+    },
+    "A1-CK_N-MEM2": {
+      "side": "A",
+      "group": "A1",
+      "signal": "CK_N",
+      "a": "TX.A68",
+      "b": "MEM2.P68",
+      "cases": {
+        "Clock": "CK",
+        "ClockSolo": "CK"
+      }
+    },
+    "A1-A13-MEM2": {
+      "side": "A",
+      "group": "A1",
+      "signal": "A13",
+      "a": "TX.BA38",
+      "b": "MEM2.P85",
+      "cases": {
+        "CA": "ADDR",
+        "CASolo": "ADDR"
+      }
+    },
+    "A1-ACT_N-MEM2": {
+      "side": "A",
+      "group": "A1",
+      "signal": "ACT_N",
+      "a": "TX.A86",
+      "b": "MEM2.P86",
+      "cases": {
+        "CA": "CMD",
+        "CASolo": "CMD"
+      }
+    },
+    "A1-RESET_N-MEM2": {
+      "side": "A",
+      "group": "A1",
+      "signal": "RESET_N",
+      "a": "TX.A87",
+      "b": "MEM2.P87",
+      "cases": {
+        "Static": "AUX"
+      }
+    },
+    "B0-DQ0-MEM3": {
+      "side": "B",
+      "group": "B0",
+      "signal": "DQ0",
+      "a": "TX.B17",
+      "b": "MEM3.P17",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "B0-DQ1-MEM3": {
+      "side": "B",
+      "group": "B0",
+      "signal": "DQ1",
+      "a": "TX.B18",
+      "b": "MEM3.P18",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "B0-DQ2-MEM3": {
+      "side": "B",
+      "group": "B0",
+      "signal": "DQ2",
+      "a": "TX.B19",
+      "b": "MEM3.P19",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "B0-DQ3-MEM3": {
+      "side": "B",
+      "group": "B0",
+      "signal": "DQ3",
+      "a": "TX.B20",
+      "b": "MEM3.P20",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "B0-DQ4-MEM3": {
+      "side": "B",
+      "group": "B0",
+      "signal": "DQ4",
+      "a": "TX.B21",
+      "b": "MEM3.P21",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "B0-DQ5-MEM3": {
+      "side": "B",
+      "group": "B0",
+      "signal": "DQ5",
+      "a": "TX.B22",
+      "b": "MEM3.P22",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "B0-DQ6-MEM3": {
+      "side": "B",
+      "group": "B0",
+      "signal": "DQ6",
+      "a": "TX.B23",
+      "b": "MEM3.P23",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "B0-DQ7-MEM3": {
+      "side": "B",
+      "group": "B0",
+      "signal": "DQ7",
+      "a": "TX.B24",
+      "b": "MEM3.P24",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "B0-DM0-MEM3": {
+      "side": "B",
+      "group": "B0",
+      "signal": "DM0",
+      "a": "TX.B43",
+      "b": "MEM3.P43",
+      "cases": {
+        "Write": "DM",
+        "Read": "DBI",
+        "WriteSolo": "DM",
+        "ReadSolo": "DBI"
+      }
+    },
+    "B0-DQS_P-MEM3": {
+      "side": "B",
+      "group": "B0",
+      "signal": "DQS_P",
+      "a": "TX.B69",
+      "b": "MEM3.P69",
+      "cases": {
+        "Write": "DQS",
+        "Read": "DQS",
+        "WriteSolo": "DQS",
+        "ReadSolo": "DQS"
+      }
+    },
+    "B0-DQS_N-MEM3": {
+      "side": "B",
+      "group": "B0",
+      "signal": "DQS_N",
+      "a": "TX.B70",
+      "b": "MEM3.P70",
+      "cases": {
+        "Write": "DQS",
+        "Read": "DQS",
+        "WriteSolo": "DQS",
+        "ReadSolo": "DQS"
+      }
+    },
+    "B0-CK_P-MEM3": {
+      "side": "B",
+      "group": "B0",
+      "signal": "CK_P",
+      "a": "TX.B71",
+      "b": "MEM3.P71",
+      "cases": {
+        "Clock": "CK",
+        "ClockSolo": "CK"
+      }
+    },
+    "B0-CK_N-MEM3": {
+      "side": "B",
+      "group": "B0",
+      "signal": "CK_N",
+      "a": "TX.B72",
+      "b": "MEM3.P72",
+      "cases": {
+        "Clock": "CK",
+        "ClockSolo": "CK"
+      }
+    },
+    "B0-A3-MEM3": {
+      "side": "B",
+      "group": "B0",
+      "signal": "A3",
+      "a": "TX.B85",
+      "b": "MEM3.P85",
+      "cases": {
+        "CA": "ADDR",
+        "CASolo": "ADDR"
+      }
+    },
+    "B0-ACT_N-MEM3": {
+      "side": "B",
+      "group": "B0",
+      "signal": "ACT_N",
+      "a": "TX.B86",
+      "b": "MEM3.P86",
+      "cases": {
+        "CA": "CMD",
+        "CASolo": "CMD"
+      }
+    },
+    "B0-RESET_N-MEM3": {
+      "side": "B",
+      "group": "B0",
+      "signal": "RESET_N",
+      "a": "TX.B87",
+      "b": "MEM3.P87",
+      "cases": {
+        "Static": "AUX"
+      }
+    },
+    "B1-DQ8-MEM4": {
+      "side": "B",
+      "group": "B1",
+      "signal": "DQ8",
+      "a": "TX.B25",
+      "b": "MEM4.P25",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "B1-DQ9-MEM4": {
+      "side": "B",
+      "group": "B1",
+      "signal": "DQ9",
+      "a": "TX.B26",
+      "b": "MEM4.P26",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "B1-DQ10-MEM4": {
+      "side": "B",
+      "group": "B1",
+      "signal": "DQ10",
+      "a": "TX.B27",
+      "b": "MEM4.P27",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "B1-DQ11-MEM4": {
+      "side": "B",
+      "group": "B1",
+      "signal": "DQ11",
+      "a": "TX.B28",
+      "b": "MEM4.P28",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "B1-DQ12-MEM4": {
+      "side": "B",
+      "group": "B1",
+      "signal": "DQ12",
+      "a": "TX.B29",
+      "b": "MEM4.P29",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "B1-DQ13-MEM4": {
+      "side": "B",
+      "group": "B1",
+      "signal": "DQ13",
+      "a": "TX.B30",
+      "b": "MEM4.P30",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "B1-DQ14-MEM4": {
+      "side": "B",
+      "group": "B1",
+      "signal": "DQ14",
+      "a": "TX.B31",
+      "b": "MEM4.P31",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "B1-DQ15-MEM4": {
+      "side": "B",
+      "group": "B1",
+      "signal": "DQ15",
+      "a": "TX.B32",
+      "b": "MEM4.P32",
+      "cases": {
+        "Write": "DQ",
+        "Read": "DQ",
+        "WriteSolo": "DQ",
+        "ReadSolo": "DQ"
+      }
+    },
+    "B1-DM1-MEM4": {
+      "side": "B",
+      "group": "B1",
+      "signal": "DM1",
+      "a": "TX.B44",
+      "b": "MEM4.P44",
+      "cases": {
+        "Write": "DM",
+        "Read": "DBI",
+        "WriteSolo": "DM",
+        "ReadSolo": "DBI"
+      }
+    },
+    "B1-DQS_P-MEM4": {
+      "side": "B",
+      "group": "B1",
+      "signal": "DQS_P",
+      "a": "TX.B73",
+      "b": "MEM4.P73",
+      "cases": {
+        "Write": "DQS",
+        "Read": "DQS",
+        "WriteSolo": "DQS",
+        "ReadSolo": "DQS"
+      }
+    },
+    "B1-DQS_N-MEM4": {
+      "side": "B",
+      "group": "B1",
+      "signal": "DQS_N",
+      "a": "TX.B74",
+      "b": "MEM4.P74",
+      "cases": {
+        "Write": "DQS",
+        "Read": "DQS",
+        "WriteSolo": "DQS",
+        "ReadSolo": "DQS"
+      }
+    },
+    "B1-CK_P-MEM4": {
+      "side": "B",
+      "group": "B1",
+      "signal": "CK_P",
+      "a": "TX.B75",
+      "b": "MEM4.P75",
+      "cases": {
+        "Clock": "CK",
+        "ClockSolo": "CK"
+      }
+    },
+    "B1-CK_N-MEM4": {
+      "side": "B",
+      "group": "B1",
+      "signal": "CK_N",
+      "a": "TX.B76",
+      "b": "MEM4.P76",
+      "cases": {
+        "Clock": "CK",
+        "ClockSolo": "CK"
+      }
+    },
+    "B1-A13-MEM4": {
+      "side": "B",
+      "group": "B1",
+      "signal": "A13",
+      "a": "TX.BA38",
+      "b": "MEM4.P85",
+      "cases": {
+        "CA": "ADDR",
+        "CASolo": "ADDR"
+      }
+    },
+    "B1-ACT_N-MEM4": {
+      "side": "B",
+      "group": "B1",
+      "signal": "ACT_N",
+      "a": "TX.B86",
+      "b": "MEM4.P86",
+      "cases": {
+        "CA": "CMD",
+        "CASolo": "CMD"
+      }
+    },
+    "B1-RESET_N-MEM4": {
+      "side": "B",
+      "group": "B1",
+      "signal": "RESET_N",
+      "a": "TX.B87",
+      "b": "MEM4.P87",
+      "cases": {
+        "Static": "AUX"
+      }
+    }
+  },
+  "drives": {
+    "Read": "multi",
+    "ReadSolo": "solo:Read",
+    "Write": "multi",
+    "WriteSolo": "solo:Write",
+    "CA": "multi",
+    "CASolo": "solo:CA",
+    "Clock": "multi",
+    "ClockSolo": "solo:Clock",
+    "Static": "passive"
   }
 }

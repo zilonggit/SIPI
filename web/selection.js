@@ -15,7 +15,7 @@ function fitRowHeaders(){
  t.style.setProperty('--directionWidth',w+'px')
 }
 const rowWidths=new ResizeObserver(fitRowHeaders);
-const viewRows=()=>(filter.level==='group'?groups:singles).filter(r=>r.kind===state.kind);
+const viewRows=()=>(filter.level==='group'?groups:singles).filter(r=>r.kind===state.kind&&driveMatches(r));
 function matches(r,skip=''){
  for(const [k,set] of Object.entries(filter.sets))if(k!==skip&&!facetValues(r,k).some(v=>set.has(v)))return false;
  if(filter.low&&!lowRow(r))return false;
@@ -29,11 +29,12 @@ function matches(r,skip=''){
   return fields.some(s=>s.includes(w))
  })
 }
-function resetFilter(){
+function resetFilter(mode,previous){
  pause();closeMenu();
  const dq=state.kind==='DQ';
  Object.assign(filter,{level:'bit',scope:dq?'top':'all',rank:dq?'time':'natural',sets:{},low:false,text:''});
  mark('signalKinds','bus',state.kind);$('level').hidden=!dq||!groups.length;
+ setupDrive(typeof mode==='string'?mode:null);
  $('scope').hidden=!dq;$('onlyLow').parentElement.hidden=$('refBtn').hidden=!(dq&&M.screen);
  $('findPath').value='';document.body.classList.toggle('otherBus',!dq);
  const rows=viewRows();
@@ -52,7 +53,13 @@ function resetFilter(){
   const hide=def.values.length<2||k==='device'&&dq||k==='case'&&def.values.length===facets.m.values.length;
   $('facets').querySelector(`[data-field="${k}"]`).hidden=hide
  }
- $('reviewPane').scrollTop=0;$('summary').scrollTop=0;applyFilter()
+ if(previous){
+  filter.scope=previous.scope;filter.rank=options.some(o=>o[0]===previous.rank)?previous.rank:filter.rank;
+  filter.text=previous.text;$('findPath').value=filter.text;
+  filter.sets=previous.sets;delete filter.sets.case;
+  filter.low=previous.low;$('onlyLow').checked=filter.low
+ }else $('reviewPane').scrollTop=0;
+ $('summary').scrollTop=0;applyFilter()
 }
 function principal(q){
  if(!q.rows)return q;
@@ -159,7 +166,7 @@ function selectRow(index,id=null,auto=false){
  $('reflection').hidden=custom&&!r.tdr;
  $('channel').hidden=custom&&!r.s21;
  $('showRoute').hidden=$('route').hidden;
- syncSummary();eyes();geometry();channels();draw3D()
+ syncSummary();updateDriveHint();eyes();geometry();channels();draw3D()
 }
 $('summaryTable').onclick=e=>{
  const cell=e.target.closest('th.result');

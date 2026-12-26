@@ -1,12 +1,33 @@
 # SIPI · DDR 仿真与报告规范
 
-**v2.2.1　|　板级评审　|　中文离线网页**
+**v3.0　|　板级评审　|　中文离线网页**
 
-01 每条记录占一行，窄窗口可横向滚动查看各列。固定表格随屏幕放大，可点「A＋」加大字号。04 可单独全屏。项目清单支持逐工况复核板级和全链路 TDR 的数量，详见[交付验收](docs/acceptance.md)。
+**同一套界面，项目只填数据。** 01 每根线、每个方向、每个接收点、每个工况各占一行。多线、独立激励和并排对比在 01 切换。DQ、DM、DBI、ECC、地址、命令控制均逐线检查。DQS、CK 逐对激励，分别看 P、N 和 P−N。
 
 [DDR 仿真规范](docs/ddr-simulation.md)　·　[报告规范](docs/report.md)　·　[共享架构与数据格式](docs/architecture.md)　·　[验收清单](docs/acceptance.md)
 
 **先看效果**　下载 [DDR 网页演示](examples/DDR-demo.html) 后双击打开。示例使用虚构的 DDR4-2400 信号、几何和波形，供界面验收。真实工程、器件库和客户结果均不随模板发布。
+
+## 一份框架带动多个项目
+
+在仓库目录运行，使用 Python 3.10 或更高版本。无需启动服务或连接网络。
+
+```sh
+python sipi.py init "../示例项目/Reports"
+python sipi.py link "../我的项目/Reports"
+python sipi.py list
+```
+
+第一条在空目录生成可打开的合成样例。第二条用于已有数据的实际项目，DDR 目录只需放两份输入。依据网表预先填 `coverage.json`，从求解结果转换得到 `report.json`。更新数据时对该目录再次执行 `link`。实际项目切勿保留演示数值。
+
+| 想做什么 | 操作 | 影响 |
+|---|---|---|
+| 日常查看 | 双击项目的 `index.html` | 每次加载同一份 [dist/sipi.js](dist/sipi.js)，数据留在各自目录 |
+| 一次修改所有已接入页面 | 只改 [web](web)，执行 `python sipi.py publish` | 刷新各页即可。无需重新仿真或改项目文件 |
+| 固定版本交付 | 复制 `offline.html` | 一份文件包含界面和项目数据。离开仓库仍可查看 |
+| 批量重新导出 | 先核对 `list`，再执行 `python sipi.py refresh` | 从登记目录中的 JSON 重建入口和快照。已移出的归档保持原样 |
+
+各台电脑需使用同一更新版本的框架。既有单文件、历史 ZIP 和未接入的旧页面保持原版本。项目中不得另写网页、覆盖样式或在生成后注入脚本。修改公共功能后统一发布，并按[验收清单](docs/acceptance.md)回归。
 
 ## 新项目怎么用
 
@@ -30,14 +51,14 @@ python audit.py examples/demo.json --plan examples/coverage.json --html build/de
 
 实际项目把 `examples/demo.json` 换成自己的 `private/report.json`，并将输出指向独立的项目目录。只想试用空白模板时运行 `python build.py templates/report.json -o build/starter.html`。已有其他类型曲线时可运行 `python build.py examples/series.json -o build/series.html`。
 
-**交付前对比**　按本板拓扑预先填写[应测清单](examples/coverage.json)。[audit.py](audit.py) 对比清单、JSON 和成品网页，单列抽样图及 DQ 链路缺口。首次交付或改版时还要做[浏览器逐行检查和原始样本回查](docs/acceptance.md)。同一界面允许不同板卡使用各自的模型、阻抗、速率和评审依据。
+**交付前对比**　按本板拓扑预先填写[应测清单](examples/coverage.json)。[audit.py](audit.py) 对比清单、JSON 和成品网页，单列抽样图、逐根激励及链路缺口。首次交付或改版时还要做[浏览器逐行检查和原始样本回查](docs/acceptance.md)。同一界面允许不同板卡使用各自的模型、阻抗、速率和评审依据。
 
 ## 统一的网页操作
 
 | 章节 | 关键行为 |
 |---|---|
 | **01 通路筛选** | 固定在顶部，默认按 DQ 显示读写各最差两项。按组、层和方向筛选。每个结果右侧给参考值。↑ ↓ 联动下方通路。 |
-| **02 眼图回放** | 逐位或叠加。保留橙色参考线，蓝色十字测量 ΔX 与 ΔY。← → 切换，空格播放，F 全屏。 |
+| **02 眼图回放** | 逐线、差分、组叠加或同量程并排。保留橙色参考线，蓝色十字测量 ΔX 与 ΔY。← → 切换，空格播放，F 全屏。 |
 | **03 PCB 三维通路** | 走线、换层、残桩、参考面与邻近地孔。可旋转、放大和定位。 |
 | **04 TDR 阻抗测试** | 同端接全链路与仅 PCB 对照，显示极值、首返分区和 mm / mil。可全屏，游标同步到 03。 |
 | **05 S21 正向传输** | 固定纵轴，浅橙色标注发送边沿估算频带。可导出当前通路 CSV。 |

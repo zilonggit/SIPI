@@ -96,7 +96,7 @@ function init(){
  $('notice').textContent=M.notice;$('notice').title=M.notice;
  const cfg=M.configuration;
  const origin=cfg?`${cfg.project} · ${cfg.revision} · ${cfg.confirmation}`:'未指定已确认的配置工程。端接等条件仅按工况记录，未作工程球位对比。';
- $('coverage').textContent=`${singles.length} 条记录　·　${unique(singles.map(r=>r.eye).filter(Boolean)).length} 张独立眼图　·　${groups.filter(r=>r.eye).length} 张叠加图`;
+ $('coverage').textContent=`${singles.length} 条记录　·　${unique(singles.flatMap(r=>[r.eye,r.legEye]).filter(Boolean)).length} 张通路波形　·　${groups.filter(r=>r.eye).length} 张叠加图`;
  $('reviewSummary').innerHTML=`<p><b>${status}　${M.notice}</b></p><p>${origin}</p>`+
   '<div class="scrollbox">'+tbl(['检查项','结论','依据','限值','证据','下一步或 NA 依据'],D.review.map(x=>[x.item,x.status,x.source,x.limit,x.evidence,x.action]))+'</div>';
  $('caseList').innerHTML=tbl(['工况','方向','记录数','仿真条件','依据或受控编号'],Object.entries(D.cases).map(([id,c])=>[id,zh(c.direction),singles.filter(x=>x.case===id).length,c.settings,c.evidence]));
@@ -104,7 +104,8 @@ function init(){
  if(M.profile==='DDR'){
   $('reviewSummary').insertAdjacentHTML('afterbegin',`<p id="curveCounts">共 ${Object.keys(D.paths).length} 条物理路径　·　板级 TDR ${count(r=>r.tdr?.boardOhm)} 项　·　全链路 TDR ${count(r=>r.tdr?.linkOhm)} 项　·　PCB S21 ${count(r=>r.s21)} 项　·　带载传输 ${count(r=>r.s21?.linkDb)} 项</p>`);
  }
- $('audit').innerHTML=tbl(['ID','工况','网络','发端','收端','眼图','PCB 三维','TDR','传输','备注'],singles.map(r=>[r.id,r.case,signalName(r),r.tx,r.rx,r.eye, r.n.points?'有':'—',[r.tdr?.boardOhm?'PCB':'',r.tdr?.linkOhm?'链路':''].filter(Boolean).join(' + ')||'—',r.s21?(r.s21.linkDb?'PCB + 带载':'PCB'):'—',r.note]));
+ if(M.profile==='DDR')showDriveCoverage();
+ $('audit').innerHTML=tbl(['ID','工况','网络','发端','收端','眼图','PCB 三维','TDR','传输','备注'],singles.map(r=>[r.id,r.case,signalName(r),r.tx,r.rx,[r.legEye,r.eye].filter(Boolean).join(' / '), r.n.points?'有':'—',[r.tdr?.boardOhm?'PCB':'',r.tdr?.linkOhm?'链路':''].filter(Boolean).join(' + ')||'—',r.s21?(r.s21.linkDb?'PCB + 带载':'PCB'):'—',r.note]));
  $('limitations').innerHTML=(M.limitations||[]).map(x=>`<p>${x}</p>`).join('')||'未填写限制，请复核。';
  $('methodBody').innerHTML=`<h3>${M.title}</h3><p>${M.revision}　${M.tool}　${M.notice}</p><p>${origin}</p>
   <h3>01 筛选与联动</h3><p>先筛选后排序。按 ↑ ↓ 换行。空格播放或暂停，F 全屏查看眼图。${M.profile==='DDR'?'DQ 默认取读写各两项，缺项不补。点击字节组中的位号查看单线。':''}</p>

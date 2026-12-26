@@ -43,7 +43,7 @@ function eyePng(e){
  return cv.toDataURL('image/png')
 }
 function eyes(){
- const r=current(),q=state.overlay?r.parent:r,e=D.eyes[q.eye];
+ const r=current(),q=state.overlay?r.parent:r,key=selectedEye(q),e=D.eyes[key];
  $('eyes').dataset.row=r.id;
  $('eyeScope').textContent=`${r.case}　·　按 01 列表回放　${position+1} / ${queue.length}`;
  $('eyeTitle').textContent=M.profile==='DDR'||e?'眼图回放':'指标明细';
@@ -51,6 +51,8 @@ function eyes(){
  $('deck').hidden=!e;$('noEye').hidden=!!e;
  $('noEye').textContent=routeLabel()+'　·　'+(q.note||'未提供眼图，详见工况记录');
  $('eyeStatus').textContent=[r.c.settings,r.c.evidence,q.note,e?.ref,e?.decisionSource].filter(Boolean).join('　·　');
+ $('drivePair').replaceChildren();$('drivePair').hidden=true;
+ $('eyeDelta').hidden=$('eyeFrames').hidden=false;
  $('eyeFrames').replaceChildren();
  $('eyeReset').onclick=null;
  const metrics=r.metrics||[],bits=r.parent?.rows||[];
@@ -72,6 +74,8 @@ function eyes(){
  $('eyeNow').textContent=state.overlay?`${q.g} · ${q.device} · ${zh(q.m)} · ${q.rows.length} 位叠加` :routeLabel()+(r.layer==='—'?'':' · '+r.layer);
  $('eyeLabel').textContent=e.ref+'　·　'+f(e.vrefMv,1)+' mV';
  if(e.decisionMv)$('eyeLabel').textContent+='　·　双门限 '+e.decisionMv.join(' / ')+' mV';
+ if(q.pair)$('eyeNow').textContent+=key===q.legEye?' · '+q.leg+' 单端波形（指标按差分对）':' · P − N 差分';
+ if(driveMode==='pair'){drawComparison(r);return}
  const stat=(name,v,unit,ref)=>`<div class="eyeStat"><span>${name}</span><strong>${v} ${unit}</strong><small>${ref}</small></div>`;
  const common=o=>!Number.isFinite(o.windowPs)?'':['windowPs','marginMv'].map((k,i)=>{
   const [v,ref]=resultPair(o,k);return stat((o.rows?'组':o.s)+' '+(i?'单边':'窗口'),v,i?'mV':'ps',ref)
@@ -79,12 +83,12 @@ function eyes(){
  const extra=metrics.slice(0,2).map(m=>stat(m.label,m.value,m.unit,m.reference)).join('');
  const parent=r.parent,names=ids=>ids.map(k=>byId.get(k).s).join('、');
  const info=parent?`窗口左 / 右　${names(parent.left)} / ${names(parent.right)}<br>电压限制位　${byId.get(parent.weak).s} · ${byId.get(parent.weak).rx}`:
-  (r.pair?'P / N 共用差分眼图':r.c.settings)+'<br>'+(q.note||r.c.evidence);
+  (r.pair?'P / N 各自观测 · 过零及脉宽按差分对计算':r.c.settings)+'<br>'+(q.note||r.c.evidence);
  $('eyeFrames').innerHTML=`<div id="eyeSurface" tabindex="0" aria-label="蓝色十字游标，单击选择 A、B 两点"><img width="880" height="386" alt="${q.id} 眼图" draggable="false"><svg id="eyeMarks" viewBox="0 0 880 386" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg></div>
   <div class="eyeStats">${Number.isFinite(r.windowPs)||extra?`<div class="eyeStat head"><span>指标</span><strong>仿真值</strong><small>${hasScreen(r)||e.decisionMv||!Number.isFinite(r.windowPs)?'参考 / 对照':'同类中间 50%'}</small></div>`:''}
   ${parent?common(parent):''}${state.overlay?'':common(r)+(parent?'':extra)}
   <div class="eyeMeta">${info}${state.overlay?'<br>当前三维通路　'+r.s:''}</div></div>`;
- const img=$('eyeSurface').querySelector('img');img.dataset.eye=q.eye;img.src=eyePng(e);
+ const img=$('eyeSurface').querySelector('img');img.dataset.eye=key;img.src=eyePng(e);
  bindEyeRuler(e)
 }
 function geometry(){

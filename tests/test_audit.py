@@ -32,7 +32,8 @@ class ReleaseTests(unittest.TestCase):
     def test_missing_curves_are_reported_not_invented(self):
         del self.d["meta"]["screen"], self.r["tdr"]["linkOhm"], self.r["s21"]["linkDb"]
         c = self.d["cases"][self.r["case"]]
-        del c["rise20to80Ps"], c["edgeSource"]
+        for case in (c, self.d["cases"]["WriteSolo"]):
+            del case["rise20to80Ps"], case["edgeSource"]
         gaps = audit(self.d, self.plan)
         self.assertEqual(len(gaps), 4)
         self.assertEqual(gaps["缺少全链路 TDR"], [self.r["id"]])
@@ -43,7 +44,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(audit(self.d)["显示轨迹少于统计 UI"], [self.r["eye"]])
 
     def test_tdr_coverage_and_distinct_curves(self):
-        self.plan["tdrByCase"] = {"Write": {"board": 32, "link": 32}}
+        self.plan["tdrByCase"] = {"Write": {"board": 44, "link": 44}}
         self.assertEqual({}, audit(self.d, self.plan))
         self.r["tdr"]["linkOhm"] = self.r["tdr"]["boardOhm"]
         self.assertIn("TDR 双曲线逐点相同，需核查参考面", audit(self.d, self.plan))
