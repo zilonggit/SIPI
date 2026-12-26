@@ -1,6 +1,6 @@
 # DDR 仿真规范
 
-**SIPI v3.2 · DDR4 板级设计评审**　[网页报告规范](report.md) · [数据与架构](architecture.md) · [工况表](../templates/cases.csv)
+**SIPI v3.3 · DDR4 板级设计评审**　[网页报告规范](report.md) · [数据与架构](architecture.md) · [工况表](../templates/cases.csv)
 
 评审先回答三个问题。目标速率有哪些证据支持？哪条通路最弱？哪些风险还要复测？
 

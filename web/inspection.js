@@ -18,10 +18,32 @@ function initInspection(){
  let active=first.n,subset='all',keyword='',tag='',sorted=-1,ascending=true,visible=[],lastY=0,lastId='',detailOpen=false;
  const escaped=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
  const showName=q=>q.gid?q.group:q.signal;
+ const focus=reviewFocus(D,result),picks=[];
+ function showTask(task){
+  const groups=new Map();
+  for(const v of task.rows||[]){
+   const name=v.rx.split('.')[0]||v.device;
+   if(!groups.has(name))groups.set(name,[]);
+   groups.get(name).push(v)
+  }
+  const links=groups.size&&task.rows.length<=16?[...groups].map(([name,lines])=>
+   `<div class="rvDevice"><b>${escaped(name)}</b>${lines.sort((a,b)=>natural(a.signal,b.signal)).map(v=>
+     `<button data-pick="${picks.push(v)-1}" title="查看 ${escaped(v.signal+' → '+v.rx)} 眼图">${escaped(v.signal)} ↗</button>`).join('')}</div>`).join(''):'';
+  return `<article><div class="rvTaskTitle"><h3>${escaped(task.title)}</h3>${task.n?
+   `<button class="rvInspect" data-detail="${task.n}" data-subset="${task.set||''}">查看明细 →</button>`:'<button class="rvInspect" data-evidence>查看依据 →</button>'}</div>
+   <p>${escaped(task.body)}</p>${links}</article>`
+ }
  root.innerHTML=`<div class="rvPage">
   <div class="rvIntro"><div><div class="rvTitle"><h1>DDR 仿真审核</h1>${badge(result.status)}</div>
   <div class="rvCaption">${escaped(M.title)}　·　${M.rateMTs} MT/s　·　${escaped(M.revision)}${M.mode==='demo'?'　·　合成演示':''}</div></div>
-  <div class="rvButtons"><button class="outline" id="rvSource">审核依据</button><button class="solid" id="rvExportAll">导出审核摘要 ↓</button></div></div>
+  <div class="rvButtons"><button class="outline" id="rvSource">审核依据</button></div></div>
+  <section id="rvFocus" class="${result.status==='FAIL'?'blocked':''}">
+   <div class="rvDecision"><h2>${escaped(focus.title)}</h2>${focus.tasks.length?`<span>重点 ${focus.tasks.length} 项</span>`:''}</div>
+   ${focus.tasks.map(showTask).join('')}
+   <div class="rvAdvice">${focus.test?`<p><b>怎么验证</b>${escaped(focus.test)}</p>`:''}<p>${escaped(focus.note)}</p></div>
+  </section>
+  <details id="rvFull"><summary><span class="rvMore">查看完整审核</span><span class="rvLess">返回重点</span>　·　14 项</summary>
+  <div class="rvExportBar"><button class="outline" id="rvExportAll">导出全部审核摘要 ↓</button></div>
   <div class="rvCounters">${top.map(([i,title,num,total,unit])=>`<button type="button" data-jump="${i}" class="rvTile ${i===14?'rvTeal':''}">
     <span>${title}</span><div><b>${total?num:'—'}</b><small>${total?'/ '+total+' '+unit:'缺少依据'}</small></div>
     <div class="rvTrack"><i style="width:${total?100*num/total:0}%"></i></div></button>`).join('')}</div>
@@ -34,7 +56,8 @@ function initInspection(){
    <section id="rvWork" class="rvWork"></section>
   </div>
   <div class="rvFoot">${simNote}　${result.expected?'清单已对账 '+result.total+' / '+result.expected+' 行':'未绑定应测清单'}　·　${result.paths} 条物理路径　·　${result.passive} 条仅无源待核　·　${result.sampled} 条展示抽样</div>
- </div>`;
+ </details></div>`;
+ const fullReview=$('rvFull');
  const auditDialog=document.createElement('dialog');auditDialog.id='rvGuide';document.body.append(auditDialog);
  auditDialog.innerHTML=`<div class="dialogTitle"><h2>审核依据与未决事项</h2><button id="rvClose" aria-label="关闭">×</button></div>
  <div class="detailsbody"><b>DDR-001 至 DDR-014　·　${escaped(M.revision)}</b><p>${simNote} 审核始终用交付数据的原始精度和初始建议，忽略 01 的临时用户设定。</p>
@@ -145,6 +168,7 @@ function initInspection(){
  function route(){
   if(isReview()){
    const n=Number(location.hash.split('/')[1])||active;
+   fullReview.open=!!location.hash.split('/')[1];
    display(true);if(!at(n)||n!==active||!$('rvQuery'))drawPage(at(n)?n:first.n,true);
   }else if(main.hidden)display(false)
  }
@@ -161,13 +185,39 @@ function initInspection(){
   requestAnimationFrame(()=>{if(queue.length)jump(v.link)})
  }
  function choose(n){
+  fullReview.open=true;
   if(active!==n)drawPage(n,true);
   history.replaceState(null,'','#ddr-review/'+number(n));
   if(window.innerWidth<940||root.scrollTop>180)$('rvWork').scrollIntoView({block:'start'})
  }
- root.onclick=e=>{const el=e.target.closest('[data-jump]');if(el)choose(+el.dataset.jump)};
+ fullReview.ontoggle=()=>{
+  if(!isReview())return;
+  history.replaceState(null,'',fullReview.open?'#ddr-review/'+number(active):'#ddr-review');
+  if(!fullReview.open)root.scrollTop=0
+ };
+ root.onclick=e=>{
+  const link=e.target.closest('[data-pick]'),task=e.target.closest('[data-detail]'),el=e.target.closest('[data-jump]');
+  if(link){drill(picks[+link.dataset.pick]);return}
+  if(e.target.closest('[data-evidence]')){auditDialog.showModal();return}
+  if(task){
+   const n=+task.dataset.detail,kind=task.dataset.subset;
+   drawPage(n,true);choose(n);
+   if(kind==='persistent')subset=kind;
+   if(kind==='repeat')tag='两种均风险';
+   if(kind==='closed')tag='窗口触零';
+   if(kind==='multi')subset='flagged';
+   $('rvTag').value=tag;paint();
+   root.scrollTop=0;return
+  }
+  if(el)choose(+el.dataset.jump)
+ };
  $('rvPick').onchange=e=>choose(+e.target.value);
- nav.onclick=e=>{e.preventDefault();if(!isReview())history.pushState(null,'','#ddr-review/'+number(active));route()};
+ nav.onclick=e=>{
+  e.preventDefault();
+  if(!isReview())history.pushState(null,'',fullReview.open?'#ddr-review/'+number(active):'#ddr-review');
+  else{history.replaceState(null,'','#ddr-review');root.scrollTop=0}
+  route()
+ };
  home.addEventListener('click',e=>{if(main.hidden){e.preventDefault();history.pushState(null,'','#start');display(false)}});
  window.addEventListener('hashchange',route);window.addEventListener('popstate',route);route()
 }

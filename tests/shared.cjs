@@ -39,7 +39,8 @@ async function main(){
    const shortcut=await live.context().newPage();
    await shortcut.goto(pathToFileURL(path.join(d,'review.html')).href);
    await shortcut.waitForURL('**/index.html#ddr-review');
-   await shortcut.locator('#rvWork').waitFor({state:'visible'});
+   await shortcut.locator('#rvFocus').waitFor({state:'visible'});
+   assert(await shortcut.locator('#rvWork').isHidden());
    await shortcut.close();
    for(const p of [live,snapshot]){
     await p.locator('#inspectionNav').click();

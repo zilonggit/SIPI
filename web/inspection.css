@@ -80,3 +80,30 @@ body.inspecting{overflow:hidden;height:100dvh}
 @media(max-width:940px){.rvCounters{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rvLayout{display:block}.rvNav{position:static;flex-direction:row;justify-content:space-between;padding:7px 10px;align-items:center;margin-bottom:9px}#rvPick{display:block;max-width:75%}#rvItems,.rvNavHead span,.rvTally{display:none}.rvNavHead{padding:0}.rvButtons{gap:7px}.rvPage{width:95%}}
 @media(max-width:660px){.rvPage{padding:12px 0}.rvCounters{grid-template-columns:1fr 1fr;margin:10px 0}.rvTile{font-size:12px}.rvTile b{font-size:1.5em}.rvTile:last-child{grid-column:1/-1}.rvHead>div{gap:7px}.rvHead h2{font-size:16px}.rvHead{gap:7px}.rvWork{padding:12px}.rvHead .outline{padding:4px 8px}.rvNext{display:block}.rvNext b{display:block}.rvNavHead{font-size:13px}#rvQuery{width:auto;flex:1 1 145px;margin-left:0}.rvControls{gap:6px}#rvScope button{padding:5px 7px}.rvTableFoot,.rvCaption{font-size:12px}.rvBars{grid-template-columns:1fr 1fr;gap:7px 14px}.rvTableFoot{gap:3px}}
 @media(max-width:540px){header .brand span,header .headerBtn{display:none}header .bar{gap:10px;justify-content:space-between}header .bar nav{display:flex;gap:10px;font-size:12px}header .brand{font-size:15px;gap:3px}header .brand svg{width:24px}header.tracking .brand,header.tracking #quickLabel{display:none}header.tracking #quickSwitch{margin-left:auto}#quickSwitch #backFilter{display:none}}
+/* A short board-level decision opens first. Engineering tables remain one click away. */
+.rvPage:not(:has(#rvFull[open])){max-width:1080px;padding-top:clamp(20px,4vh,50px)}
+#rvFocus{margin-top:22px;background:#fff;box-shadow:0 3px 12px #17345105;border:1px solid var(--rule);border-radius:13px;overflow:hidden}
+.rvDecision,.rvTaskTitle,.rvDevice{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.rvDecision,.rvTaskTitle{justify-content:space-between}
+.rvDecision{padding:20px 27px;color:#075e58;background:#e3f5ef;border-bottom:1px solid #cfe9e0}
+.rvDecision h2{font-size:clamp(19px,1.6vw,25px);font-weight:700}
+.rvDecision span{font-weight:600;font-size:15px}
+.blocked .rvDecision{background:#fff2ed;color:#9f340e;border-color:#f2d7c9}
+#rvFocus article{padding:20px 27px 23px;border-bottom:1px solid var(--rule)}
+.rvTaskTitle h3{font-size:19px;color:var(--rv-ink)}
+.rvInspect{color:var(--green);font-size:15px;font-weight:650;padding:5px 0}
+#rvFocus p{font-size:clamp(15px,1vw,17px);line-height:1.75;color:#39566e;margin:5px 0}
+.rvDevice{margin-top:12px}
+.rvDevice b{min-width:60px;font-size:16px;color:#193d59}
+.rvDevice button{font-size:15px;font-weight:600;background:#f2f7fb;border:1px solid #d6e6f1;color:#096798;padding:6px 11px;border-radius:6px}
+.rvDevice button:hover,.rvDevice button:focus-visible{background:#d9f2ef;color:#00605b;border-color:#67b8ad}
+.rvInspect:hover{text-decoration:underline}
+.rvAdvice{padding:14px 27px 17px}
+.rvAdvice b{margin-right:14px;color:#0c6c65}
+#rvFull{margin:14px 0;padding:0;border:none}
+#rvFull>summary{cursor:pointer;color:#3a5c77;font-size:15px;padding:11px 0;width:fit-content}
+#rvFull>summary span{margin:0;color:var(--green)}
+#rvFull:not([open]) .rvLess,#rvFull[open] .rvMore,.rvPage:has(#rvFull[open]) #rvFocus{display:none}
+.rvExportBar{display:flex;justify-content:flex-end}
+@media(min-width:660px){.rvExportBar{margin-top:-40px}}
+@media(max-width:700px){.rvDecision,#rvFocus article,.rvAdvice{padding:15px 16px}.rvDecision span{font-size:13px}.rvDevice{gap:5px}.rvDevice b{width:100%}.rvDevice button{padding:6px}.rvDevice{column-gap:4px}.rvTitle{gap:5px}.rvIntro{gap:6px}.rvTaskTitle h3{font-size:17px}.rvButtons .outline{font-size:13px}.rvCaption{font-size:12px}}

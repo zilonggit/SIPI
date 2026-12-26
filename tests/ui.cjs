@@ -53,6 +53,11 @@ async function main(){
    assert.equal(await $('#rvItems button').count(),14);
    const status=(await $('#verdict').textContent()).split(' ').at(-1);
    assert.match(await $('.rvTitle').innerText(),new RegExp(status));
+   assert(await $('#rvFocus').isVisible());
+   assert(await $('#rvWork').isHidden());
+   assert(await $('#rvExportAll').isHidden());
+   await click('#rvFull>summary');
+   assert(await $('#rvWork').isVisible());
    await click('#rvSource');assert(await $('#rvGuide').isVisible());await key('Escape');
    const records=$('#rvTable tbody tr');
    for(let n=1;n<=14;n++){
@@ -83,6 +88,8 @@ async function main(){
     assert(await $('#inspection').evaluate(el=>el.scrollWidth===el.clientWidth));
    }
    await $('#rvPick').selectOption('2');assert.match(page.url(),/#ddr-review\/002$/);
+   await click('#inspectionNav');assert(await $('#rvFocus').isVisible());
+   assert(await $('#rvWork').isHidden());
    await click('#ddrHome');assert(await $('#start').isVisible());
   }else if(process.argv.includes('--walk')){
    await page.evaluate(()=>{

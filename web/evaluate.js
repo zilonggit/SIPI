@@ -1,6 +1,37 @@
 // Input-only DDR review. No dependency on UI filters, rounded table text or editable display thresholds.
 let ddrAssessment;
 function reportAssessment(){return ddrAssessment??=assessDDR(D)}
+// The brief sets the order of work only. It never changes the formal verdict.
+function reviewFocus(d,result){
+ const a=result.items,ca=a[7],confirmed=a.filter(x=>x.status==='FAIL');
+ const other=(d.review||[]).filter(x=>x.status==='FAIL'&&!x.standard);
+ const persistent=ca.list.filter(v=>v.persistent);
+ const repeated=ca.list.filter(v=>v.tag==='两种均风险');
+ const active=ca.list.filter(v=>v.risk);
+ const target=persistent.length?persistent:repeated.length?repeated:active;
+ const measured=a[0].measured+a[1].measured+ca.measured;
+ const critical=a[4].list.filter(x=>x.tag==='窗口触零'&&!['ADDR','CMD'].includes(x.role));
+ const test='在 '+d.meta.rateMTs+' MT/s 下多次上电，检查训练能否稳定通过，再做全地址写入和读回比对。';
+ const tasks=[];
+ if(result.status==='PASS')return {title:'已通过本次审核',tasks,note:'按已验证的配置使用。变更速率、模型或端接后重新核对。'};
+ if(confirmed.length||other.length){
+  for(const item of confirmed)tasks.push({n:item.n,title:item.name,body:'已确认违反要求。'+item.action});
+  for(const x of other)tasks.push({title:x.item,body:x.action});
+ }
+ if(target.length&&ca.status==='OPEN'){
+  const set=persistent.length?'persistent':repeated.length?'repeat':'multi';
+  const when=set==='persistent'?' '+ca.persistence.conditions+' 种已测工况下都':set==='repeat'?'独立和多线激励下都':'多线激励下';
+  tasks.push({n:8,title:'地址与控制信号',rows:target,set,
+   body:target.length+' 个接收点在'+when+'触及或越过模型门限。'+(set==='persistent'?'实板是否会出错，还需验证。':'优先比对各接收端的本地 CK 和端接。')});
+ }
+ if(critical.length&&a[4].status==='OPEN')tasks.push({n:5,title:'数据采样窗口',rows:critical,set:'closed',
+  body:critical.length+' 条数据记录的采样点至少一侧没有开口，优先核实 DQS 相位和门限。'});
+ if(confirmed.length||other.length)return {title:'先处理已确认的超限项',tasks,note:'复测通过前保留失败结论。一般初筛偏差可暂缓。'};
+ if(!measured&&!tasks.length)return {title:'缺少判断可用性的波形',tasks,note:'先补关键读写和地址控制的接收端结果。当前无法判断是否需要改板。'};
+ const incomplete=!a[0].measured||!a[1].measured||!ca.measured;
+ return {title:tasks.length?'先做板测，暂不改板':'先验证读写稳定性',tasks,test,
+  note:(incomplete?'关键读写或地址控制证据不全。':'')+'若训练稳定、读回一致，一般偏差可暂缓处理。若重复报错，再定位对应通路。'}
+}
 function checkRequirement(x){
  const margins=[];
  if(Number.isFinite(x.lower))margins.push([x.value-x.lower,!!x.strictLower]);

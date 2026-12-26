@@ -917,6 +917,33 @@ body.inspecting{overflow:hidden;height:100dvh}
 @media(max-width:940px){.rvCounters{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rvLayout{display:block}.rvNav{position:static;flex-direction:row;justify-content:space-between;padding:7px 10px;align-items:center;margin-bottom:9px}#rvPick{display:block;max-width:75%}#rvItems,.rvNavHead span,.rvTally{display:none}.rvNavHead{padding:0}.rvButtons{gap:7px}.rvPage{width:95%}}
 @media(max-width:660px){.rvPage{padding:12px 0}.rvCounters{grid-template-columns:1fr 1fr;margin:10px 0}.rvTile{font-size:12px}.rvTile b{font-size:1.5em}.rvTile:last-child{grid-column:1/-1}.rvHead>div{gap:7px}.rvHead h2{font-size:16px}.rvHead{gap:7px}.rvWork{padding:12px}.rvHead .outline{padding:4px 8px}.rvNext{display:block}.rvNext b{display:block}.rvNavHead{font-size:13px}#rvQuery{width:auto;flex:1 1 145px;margin-left:0}.rvControls{gap:6px}#rvScope button{padding:5px 7px}.rvTableFoot,.rvCaption{font-size:12px}.rvBars{grid-template-columns:1fr 1fr;gap:7px 14px}.rvTableFoot{gap:3px}}
 @media(max-width:540px){header .brand span,header .headerBtn{display:none}header .bar{gap:10px;justify-content:space-between}header .bar nav{display:flex;gap:10px;font-size:12px}header .brand{font-size:15px;gap:3px}header .brand svg{width:24px}header.tracking .brand,header.tracking #quickLabel{display:none}header.tracking #quickSwitch{margin-left:auto}#quickSwitch #backFilter{display:none}}
+/* A short board-level decision opens first. Engineering tables remain one click away. */
+.rvPage:not(:has(#rvFull[open])){max-width:1080px;padding-top:clamp(20px,4vh,50px)}
+#rvFocus{margin-top:22px;background:#fff;box-shadow:0 3px 12px #17345105;border:1px solid var(--rule);border-radius:13px;overflow:hidden}
+.rvDecision,.rvTaskTitle,.rvDevice{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.rvDecision,.rvTaskTitle{justify-content:space-between}
+.rvDecision{padding:20px 27px;color:#075e58;background:#e3f5ef;border-bottom:1px solid #cfe9e0}
+.rvDecision h2{font-size:clamp(19px,1.6vw,25px);font-weight:700}
+.rvDecision span{font-weight:600;font-size:15px}
+.blocked .rvDecision{background:#fff2ed;color:#9f340e;border-color:#f2d7c9}
+#rvFocus article{padding:20px 27px 23px;border-bottom:1px solid var(--rule)}
+.rvTaskTitle h3{font-size:19px;color:var(--rv-ink)}
+.rvInspect{color:var(--green);font-size:15px;font-weight:650;padding:5px 0}
+#rvFocus p{font-size:clamp(15px,1vw,17px);line-height:1.75;color:#39566e;margin:5px 0}
+.rvDevice{margin-top:12px}
+.rvDevice b{min-width:60px;font-size:16px;color:#193d59}
+.rvDevice button{font-size:15px;font-weight:600;background:#f2f7fb;border:1px solid #d6e6f1;color:#096798;padding:6px 11px;border-radius:6px}
+.rvDevice button:hover,.rvDevice button:focus-visible{background:#d9f2ef;color:#00605b;border-color:#67b8ad}
+.rvInspect:hover{text-decoration:underline}
+.rvAdvice{padding:14px 27px 17px}
+.rvAdvice b{margin-right:14px;color:#0c6c65}
+#rvFull{margin:14px 0;padding:0;border:none}
+#rvFull>summary{cursor:pointer;color:#3a5c77;font-size:15px;padding:11px 0;width:fit-content}
+#rvFull>summary span{margin:0;color:var(--green)}
+#rvFull:not([open]) .rvLess,#rvFull[open] .rvMore,.rvPage:has(#rvFull[open]) #rvFocus{display:none}
+.rvExportBar{display:flex;justify-content:flex-end}
+@media(min-width:660px){.rvExportBar{margin-top:-40px}}
+@media(max-width:700px){.rvDecision,#rvFocus article,.rvAdvice{padding:15px 16px}.rvDecision span{font-size:13px}.rvDevice{gap:5px}.rvDevice b{width:100%}.rvDevice button{padding:6px}.rvDevice{column-gap:4px}.rvTitle{gap:5px}.rvIntro{gap:6px}.rvTaskTitle h3{font-size:17px}.rvButtons .outline{font-size:13px}.rvCaption{font-size:12px}}
 </style>
 </head>
 <body class="pinned">
@@ -1076,7 +1103,7 @@ body.inspecting{overflow:hidden;height:100dvh}
   <details><summary>范围与局限</summary><div id="limitations" class="detailsbody"></div></details>
   <button id="methodLink" style="margin-top:14px">查看数据与方法 ↗</button>
  </section>
- <footer>SIPI　 /　 <span id="reportId"></span>　 ·　 共享模板 v3.2　　<span>本地文件 · 无需联网</span></footer>
+ <footer>SIPI　 /　 <span id="reportId"></span>　 ·　 共享模板 v3.3　　<span>本地文件 · 无需联网</span></footer>
  </div>
 </main>
 <section id="inspection" aria-label="DDR 仿真审核" hidden></section>
@@ -2510,6 +2537,37 @@ $('export').onclick=()=>{
 // Input-only DDR review. No dependency on UI filters, rounded table text or editable display thresholds.
 let ddrAssessment;
 function reportAssessment(){return ddrAssessment??=assessDDR(D)}
+// The brief sets the order of work only. It never changes the formal verdict.
+function reviewFocus(d,result){
+ const a=result.items,ca=a[7],confirmed=a.filter(x=>x.status==='FAIL');
+ const other=(d.review||[]).filter(x=>x.status==='FAIL'&&!x.standard);
+ const persistent=ca.list.filter(v=>v.persistent);
+ const repeated=ca.list.filter(v=>v.tag==='两种均风险');
+ const active=ca.list.filter(v=>v.risk);
+ const target=persistent.length?persistent:repeated.length?repeated:active;
+ const measured=a[0].measured+a[1].measured+ca.measured;
+ const critical=a[4].list.filter(x=>x.tag==='窗口触零'&&!['ADDR','CMD'].includes(x.role));
+ const test='在 '+d.meta.rateMTs+' MT/s 下多次上电，检查训练能否稳定通过，再做全地址写入和读回比对。';
+ const tasks=[];
+ if(result.status==='PASS')return {title:'已通过本次审核',tasks,note:'按已验证的配置使用。变更速率、模型或端接后重新核对。'};
+ if(confirmed.length||other.length){
+  for(const item of confirmed)tasks.push({n:item.n,title:item.name,body:'已确认违反要求。'+item.action});
+  for(const x of other)tasks.push({title:x.item,body:x.action});
+ }
+ if(target.length&&ca.status==='OPEN'){
+  const set=persistent.length?'persistent':repeated.length?'repeat':'multi';
+  const when=set==='persistent'?' '+ca.persistence.conditions+' 种已测工况下都':set==='repeat'?'独立和多线激励下都':'多线激励下';
+  tasks.push({n:8,title:'地址与控制信号',rows:target,set,
+   body:target.length+' 个接收点在'+when+'触及或越过模型门限。'+(set==='persistent'?'实板是否会出错，还需验证。':'优先比对各接收端的本地 CK 和端接。')});
+ }
+ if(critical.length&&a[4].status==='OPEN')tasks.push({n:5,title:'数据采样窗口',rows:critical,set:'closed',
+  body:critical.length+' 条数据记录的采样点至少一侧没有开口，优先核实 DQS 相位和门限。'});
+ if(confirmed.length||other.length)return {title:'先处理已确认的超限项',tasks,note:'复测通过前保留失败结论。一般初筛偏差可暂缓。'};
+ if(!measured&&!tasks.length)return {title:'缺少判断可用性的波形',tasks,note:'先补关键读写和地址控制的接收端结果。当前无法判断是否需要改板。'};
+ const incomplete=!a[0].measured||!a[1].measured||!ca.measured;
+ return {title:tasks.length?'先做板测，暂不改板':'先验证读写稳定性',tasks,test,
+  note:(incomplete?'关键读写或地址控制证据不全。':'')+'若训练稳定、读回一致，一般偏差可暂缓处理。若重复报错，再定位对应通路。'}
+}
 function checkRequirement(x){
  const margins=[];
  if(Number.isFinite(x.lower))margins.push([x.value-x.lower,!!x.strictLower]);
@@ -2821,10 +2879,32 @@ function initInspection(){
  let active=first.n,subset='all',keyword='',tag='',sorted=-1,ascending=true,visible=[],lastY=0,lastId='',detailOpen=false;
  const escaped=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
  const showName=q=>q.gid?q.group:q.signal;
+ const focus=reviewFocus(D,result),picks=[];
+ function showTask(task){
+  const groups=new Map();
+  for(const v of task.rows||[]){
+   const name=v.rx.split('.')[0]||v.device;
+   if(!groups.has(name))groups.set(name,[]);
+   groups.get(name).push(v)
+  }
+  const links=groups.size&&task.rows.length<=16?[...groups].map(([name,lines])=>
+   `<div class="rvDevice"><b>${escaped(name)}</b>${lines.sort((a,b)=>natural(a.signal,b.signal)).map(v=>
+     `<button data-pick="${picks.push(v)-1}" title="查看 ${escaped(v.signal+' → '+v.rx)} 眼图">${escaped(v.signal)} ↗</button>`).join('')}</div>`).join(''):'';
+  return `<article><div class="rvTaskTitle"><h3>${escaped(task.title)}</h3>${task.n?
+   `<button class="rvInspect" data-detail="${task.n}" data-subset="${task.set||''}">查看明细 →</button>`:'<button class="rvInspect" data-evidence>查看依据 →</button>'}</div>
+   <p>${escaped(task.body)}</p>${links}</article>`
+ }
  root.innerHTML=`<div class="rvPage">
   <div class="rvIntro"><div><div class="rvTitle"><h1>DDR 仿真审核</h1>${badge(result.status)}</div>
   <div class="rvCaption">${escaped(M.title)}　·　${M.rateMTs} MT/s　·　${escaped(M.revision)}${M.mode==='demo'?'　·　合成演示':''}</div></div>
-  <div class="rvButtons"><button class="outline" id="rvSource">审核依据</button><button class="solid" id="rvExportAll">导出审核摘要 ↓</button></div></div>
+  <div class="rvButtons"><button class="outline" id="rvSource">审核依据</button></div></div>
+  <section id="rvFocus" class="${result.status==='FAIL'?'blocked':''}">
+   <div class="rvDecision"><h2>${escaped(focus.title)}</h2>${focus.tasks.length?`<span>重点 ${focus.tasks.length} 项</span>`:''}</div>
+   ${focus.tasks.map(showTask).join('')}
+   <div class="rvAdvice">${focus.test?`<p><b>怎么验证</b>${escaped(focus.test)}</p>`:''}<p>${escaped(focus.note)}</p></div>
+  </section>
+  <details id="rvFull"><summary><span class="rvMore">查看完整审核</span><span class="rvLess">返回重点</span>　·　14 项</summary>
+  <div class="rvExportBar"><button class="outline" id="rvExportAll">导出全部审核摘要 ↓</button></div>
   <div class="rvCounters">${top.map(([i,title,num,total,unit])=>`<button type="button" data-jump="${i}" class="rvTile ${i===14?'rvTeal':''}">
     <span>${title}</span><div><b>${total?num:'—'}</b><small>${total?'/ '+total+' '+unit:'缺少依据'}</small></div>
     <div class="rvTrack"><i style="width:${total?100*num/total:0}%"></i></div></button>`).join('')}</div>
@@ -2837,7 +2917,8 @@ function initInspection(){
    <section id="rvWork" class="rvWork"></section>
   </div>
   <div class="rvFoot">${simNote}　${result.expected?'清单已对账 '+result.total+' / '+result.expected+' 行':'未绑定应测清单'}　·　${result.paths} 条物理路径　·　${result.passive} 条仅无源待核　·　${result.sampled} 条展示抽样</div>
- </div>`;
+ </details></div>`;
+ const fullReview=$('rvFull');
  const auditDialog=document.createElement('dialog');auditDialog.id='rvGuide';document.body.append(auditDialog);
  auditDialog.innerHTML=`<div class="dialogTitle"><h2>审核依据与未决事项</h2><button id="rvClose" aria-label="关闭">×</button></div>
  <div class="detailsbody"><b>DDR-001 至 DDR-014　·　${escaped(M.revision)}</b><p>${simNote} 审核始终用交付数据的原始精度和初始建议，忽略 01 的临时用户设定。</p>
@@ -2948,6 +3029,7 @@ function initInspection(){
  function route(){
   if(isReview()){
    const n=Number(location.hash.split('/')[1])||active;
+   fullReview.open=!!location.hash.split('/')[1];
    display(true);if(!at(n)||n!==active||!$('rvQuery'))drawPage(at(n)?n:first.n,true);
   }else if(main.hidden)display(false)
  }
@@ -2964,13 +3046,39 @@ function initInspection(){
   requestAnimationFrame(()=>{if(queue.length)jump(v.link)})
  }
  function choose(n){
+  fullReview.open=true;
   if(active!==n)drawPage(n,true);
   history.replaceState(null,'','#ddr-review/'+number(n));
   if(window.innerWidth<940||root.scrollTop>180)$('rvWork').scrollIntoView({block:'start'})
  }
- root.onclick=e=>{const el=e.target.closest('[data-jump]');if(el)choose(+el.dataset.jump)};
+ fullReview.ontoggle=()=>{
+  if(!isReview())return;
+  history.replaceState(null,'',fullReview.open?'#ddr-review/'+number(active):'#ddr-review');
+  if(!fullReview.open)root.scrollTop=0
+ };
+ root.onclick=e=>{
+  const link=e.target.closest('[data-pick]'),task=e.target.closest('[data-detail]'),el=e.target.closest('[data-jump]');
+  if(link){drill(picks[+link.dataset.pick]);return}
+  if(e.target.closest('[data-evidence]')){auditDialog.showModal();return}
+  if(task){
+   const n=+task.dataset.detail,kind=task.dataset.subset;
+   drawPage(n,true);choose(n);
+   if(kind==='persistent')subset=kind;
+   if(kind==='repeat')tag='两种均风险';
+   if(kind==='closed')tag='窗口触零';
+   if(kind==='multi')subset='flagged';
+   $('rvTag').value=tag;paint();
+   root.scrollTop=0;return
+  }
+  if(el)choose(+el.dataset.jump)
+ };
  $('rvPick').onchange=e=>choose(+e.target.value);
- nav.onclick=e=>{e.preventDefault();if(!isReview())history.pushState(null,'','#ddr-review/'+number(active));route()};
+ nav.onclick=e=>{
+  e.preventDefault();
+  if(!isReview())history.pushState(null,'',fullReview.open?'#ddr-review/'+number(active):'#ddr-review');
+  else{history.replaceState(null,'','#ddr-review');root.scrollTop=0}
+  route()
+ };
  home.addEventListener('click',e=>{if(main.hidden){e.preventDefault();history.pushState(null,'','#start');display(false)}});
  window.addEventListener('hashchange',route);window.addEventListener('popstate',route);route()
 }

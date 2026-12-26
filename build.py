@@ -10,7 +10,7 @@ from urllib.parse import quote
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parent / "web"
-VERSION = "3.2"
+VERSION = "3.3"
 FRAMEWORK = WEB.parent / "dist" / "sipi.js"
 SCRIPTS = "core drive selection menu ruler crossing eyes board locator plot channels evaluate inspection runtime".split()
 STYLES = "style filters bus shared sizing drive crossing inspection".split()

@@ -1,7 +1,7 @@
 // Exercise the exact review functions shipped with the offline report.
 const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');
 const read=s=>fs.readFileSync(path.join(__dirname,'..',s),'utf8');
-const {checkRequirement,assessDDR}=Function(read('web/evaluate.js')+'\nreturn {checkRequirement,assessDDR}')();
+const {checkRequirement,assessDDR,reviewFocus}=Function(read('web/evaluate.js')+'\nreturn {checkRequirement,assessDDR,reviewFocus}')();
 const rule={standard:'DDR-001',record:'Write-A0-DQ0-MEM1',metric:'合成时间',lower:10,value:10,unit:'ps',approved:true,source:'TEST',evidence:'TEST-1'};
 const test=more=>checkRequirement({...rule,...more});
 for(const [opts,status] of [
@@ -17,6 +17,7 @@ assert.equal(test({value:12,upper:13,reserve:3,alreadyIncluded:true}).remaining,
 const d=JSON.parse(read('examples/demo.json')),orig=JSON.stringify(d),res=assessDDR(d);
 assert.equal(JSON.stringify(d),orig);
 assert.equal(res.status,'OPEN');assert.equal(res.items.length,14);
+assert.equal(reviewFocus(d,res).tasks.length,0);
 const item=(n,b=res)=>b.items[n-1];
 assert.equal(item(1).list.length,32);assert.equal(item(2).list.length,32);
 assert.equal(item(6).list.length,8);assert.equal(item(7).list.length,4);
@@ -39,6 +40,7 @@ const s=d.rows.find(r=>r.path===ca.path&&d.cases[r.case].soloOf===ca.case);
 s.marginMv=-.1;
 d.observations.changes[ca.id]=[{condition:'sweep',windowPs:0,marginMv:0}];
 assert.equal(item(8,assessDDR(d)).persistence.count,1);
+assert.equal(reviewFocus(d,assessDDR(d)).tasks[0].set,'persistent');
 d.observations.changes[ca.id][0].marginMv=.01;
 assert.equal(item(8,assessDDR(d)).persistence.count,0);
 d.eyes[s.eye].phasePs+=.01;
@@ -53,6 +55,7 @@ d.review[0].complete=false;assert.equal(assessDDR(d).status,'OPEN');
 d.review[0].complete=true;d._sipiAudit.gaps['缺项']=[a.id];
 assert.equal(assessDDR(d).status,'OPEN');
 d.requirements=[{...rule,value:9}];assert.equal(assessDDR(d).status,'FAIL');
+assert.equal(reviewFocus(d,assessDDR(d)).tasks[0].n,1);
 d.requirements=[];d.review[0]={standard:rule.standard,status:'NA',action:'test'};
 assert.equal(item(1,assessDDR(d)).status,'OPEN');
 d.review[0].evidence='test';assert.equal(item(1,assessDDR(d)).status,'NA');
